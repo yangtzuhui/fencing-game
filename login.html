@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>軍刀擊劍對戰｜登入與註冊</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+    .bg-layer {
+      position: fixed; inset: 0;
+      background-image: url("login_bg.png");
+      background-size: cover;
+      background-position: center;
+      z-index: 0;
+    }
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 1;
+    }
+    .top-action { position: fixed; top: 16px; right: 16px; z-index: 10; }
+    .panel {
+      position: relative; z-index: 4;
+      width: 100%; max-width: 420px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 28px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; text-align: center; }
+    .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #334155;
+      background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .tab.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 11px 12px; border-radius: 8px;
+      border: 1px solid #475569; background: #0f172a; color: #f8fafc;
+      font-size: 14px; margin-bottom: 14px;
+    }
+    button {
+      padding: 11px 16px; border-radius: 8px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { width: 100%; background: #10b981; color: #0f172a; margin-bottom: 10px; }
+    .btn-ghost { width: 100%; background: transparent; border: 1px solid #475569; color: #cbd5e1; }
+    .btn-gear { background: rgba(30, 41, 59, 0.9); border: 1px solid #f59e0b; color: #fde68a; font-size: 13px; }
+    .status { font-size: 13px; min-height: 20px; margin-bottom: 10px; text-align: center; }
+    .ok { color: #34d399; }
+    .err { color: #f87171; }
+    .hidden { display: none; }
+    .api-box {
+      margin-bottom: 16px; padding: 12px; border-radius: 10px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b;
+    }
+  </style>
+</head>
+<body data-page-key="login">
+  <div class="bg-layer"></div>
+  <div class="overlay"></div>
+
+  <div class="top-action">
+    <button class="btn-gear" onclick="toggleApiBox()">🔗 試算表連線設定</button>
+  </div>
+
+  <div class="panel" data-edit-pos="loginPanel">
+    <h1 data-edit-text="title">⚔️ 擊劍選手登入</h1>
+    <div class="sub" data-edit-text="subtitle">登入帳號即可加好友、紀錄戰績與衝排行榜</div>
+
+    <div id="apiBox" class="api-box hidden">
+      <label style="color:#fde68a;">Google Apps Script 網址</label>
+      <input id="apiUrlInput" type="text" placeholder="貼上 https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" />
+      <button style="width:100%; background:#f59e0b; color:#0f172a; padding:8px;" onclick="saveAndTestApi()">儲存並測試連線</button>
+      <div id="apiStatus" class="status" style="margin-top:6px; margin-bottom:0;"></div>
+    </div>
+
+    <div class="tabs">
+      <div id="tabLogin" class="tab active" onclick="switchTab('login')">登入帳號</div>
+      <div id="tabReg" class="tab" onclick="switchTab('register')">註冊新帳號</div>
+    </div>
+
+    <label>帳號</label>
+    <input id="authUser" type="text" placeholder="請輸入帳號（例如 player01）" />
+
+    <label>密碼</label>
+    <input id="authPass" type="password" placeholder="請輸入密碼" />
+
+    <div id="nickWrap" class="hidden">
+      <label>選手暱稱（會顯示在計分板與排行榜上）</label>
+      <input id="authNick" type="text" placeholder="例如：閃電劍客" />
+    </div>
+
+    <div id="authStatus" class="status"></div>
+
+    <button id="submitBtn" class="btn-primary" onclick="submitAuth()">登入並進入大廳</button>
+    <button class="btn-ghost" data-edit-text="guestBtn" onclick="guestEnter()">先以訪客身分直接試玩 →</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin_editor.js"></script>
+  <script>
+    let mode = "login";
+
+    function init() {
+      const url = getApiUrl();
+      document.getElementById("apiUrlInput").value = url;
+      if (!url) document.getElementById("apiBox").classList.remove("hidden");
+    }
+
+    function toggleApiBox() { document.getElementById("apiBox").classList.toggle("hidden"); }
+
+    async function saveAndTestApi() {
+      const val = document.getElementById("apiUrlInput").value.trim();
+      const st = document.getElementById("apiStatus");
+      if (!val) { st.innerHTML = '<span class="err">請先貼上網址！</span>'; return; }
+      setApiUrl(val);
+      st.textContent = "測試連線中...";
+      const res = await apiGet({ action: "ping" });
+      st.innerHTML = res.ok ? '<span class="ok">✅ ' + res.message + '</span>' : '<span class="err">❌ ' + res.message + '</span>';
+    }
+
+    function switchTab(next) {
+      mode = next;
+      document.getElementById("tabLogin").classList.toggle("active", next === "login");
+      document.getElementById("tabReg").classList.toggle("active", next === "register");
+      document.getElementById("nickWrap").classList.toggle("hidden", next !== "register");
+      document.getElementById("submitBtn").textContent = next === "login" ? "登入並進入大廳" : "完成註冊並進入大廳";
+      document.getElementById("authStatus").textContent = "";
+    }
+
+    async function submitAuth() {
+      const username = document.getElementById("authUser").value.trim();
+      const password = document.getElementById("authPass").value.trim();
+      const nickname = document.getElementById("authNick").value.trim() || username;
+      const st = document.getElementById("authStatus");
+      if (!username || !password) { st.innerHTML = '<span class="err">帳號和密碼都要填喔！</span>'; return; }
+      st.textContent = mode === "login" ? "登入中..." : "註冊中...";
+      const res = await apiPost(
+        mode === "login"
+          ? { action: "login", username, password }
+          : { action: "register", username, password, nickname }
+      );
+      if (res.ok) {
+        setLoggedUser(res.user);
+        st.innerHTML = '<span class="ok">✅ ' + res.message + '</span>';
+        setTimeout(() => { window.location.href = "lobby.html"; }, 450);
+      } else {
+        st.innerHTML = '<span class="err">❌ ' + res.message + '</span>';
+      }
+    }
+
+    function guestEnter() {
+      setLoggedUser(null);
+      window.location.href = "lobby.html";
+    }
+
+    init();
+  </script>
+</body>
+</html>

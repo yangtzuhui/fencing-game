@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>軍刀擊劍對戰｜主選單（三種模式、好友、計分榜）</title>
+  <style>
+    :root {
+      --card: rgba(30, 41, 59, 0.9);
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --gold: #f59e0b;
+      --green: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: #0f172a;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 80px;
+      position: relative;
+    }
+    .bg-layer {
+      position: fixed; inset: 0;
+      background-image: url("lobby_bg.png");
+      background-size: cover;
+      background-position: center;
+      z-index: 0;
+    }
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 1;
+    }
+    .container { position: relative; z-index: 4; max-width: 1060px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 26px; }
+    .user-badge {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; font-size: 14px;
+    }
+    .admin-tag {
+      background: #f59e0b; color: #0f172a; font-size: 11px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .nav-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .nav-tab {
+      padding: 11px 20px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .nav-tab.active { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; margin-bottom: 18px;
+      backdrop-filter: blur(8px);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 19px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .mode-card {
+      padding: 18px; border-radius: 12px; border: 2px solid var(--border);
+      background: rgba(15, 23, 42, 0.85); cursor: pointer; transition: border-color 0.15s;
+    }
+    .mode-card.active { border-color: var(--gold); background: rgba(245, 158, 11, 0.14); }
+    .mode-card h3 { margin: 0 0 6px; font-size: 17px; }
+    .mode-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .online-box {
+      padding: 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #3b82f6; margin-bottom: 14px;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      font-size: 14px; margin-bottom: 12px;
+    }
+    button {
+      padding: 10px 16px; border-radius: 8px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-green { background: var(--green); color: #0f172a; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-gold { background: var(--gold); color: #0f172a; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--red); color: #fff; padding: 6px 10px; font-size: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .friend-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: #0f172a; border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 8px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); background: rgba(15, 23, 42, 0.6); }
+    .win { color: #34d399; font-weight: 700; }
+    .lose { color: #f87171; font-weight: 700; }
+    .kbd {
+      display: inline-block; padding: 2px 6px; border-radius: 4px;
+      background: #0f172a; border: 1px solid #475569; font-family: monospace; font-size: 12px;
+    }
+    .status { font-size: 13px; min-height: 20px; margin: 6px 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body data-page-key="lobby">
+  <div class="bg-layer"></div>
+  <div class="overlay"></div>
+
+  <div class="container">
+    <header data-edit-pos="headerBar">
+      <h1 data-edit-text="mainTitle">⚔️ 擊劍對戰主選單（5 分制）</h1>
+      <div class="user-badge">
+        <span id="userLabel">訪客模式</span>
+        <span id="adminBadge" class="admin-tag hidden">👑 管理員</span>
+        <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="switchAccount()">切換帳號</button>
+      </div>
+    </header>
+
+    <div class="nav-tabs" data-edit-pos="navTabs">
+      <div id="tabPlay" class="nav-tab active" data-edit-text="tabPlay" onclick="showSection('play')">🎮 選擇對戰模式</div>
+      <div id="tabFriends" class="nav-tab" data-edit-text="tabFriends" onclick="showSection('friends')">👥 好友名單</div>
+      <div id="tabBoard" class="nav-tab" data-edit-text="tabBoard" onclick="showSection('board')">🏆 計分榜與戰績管理</div>
+    </div>
+
+    <!-- 區塊 1：選擇三種遊玩模式 -->
+    <div id="secPlay" class="card" data-edit-pos="playCard">
+      <h2 data-edit-text="modeHeading">選擇遊玩模式（全模式皆為 5 分制決戰）</h2>
+      <div class="mode-grid">
+        <div id="modeAi" class="mode-card active" onclick="selectMode('ai')">
+          <h3 data-edit-text="modeAiTitle">🤖 1. 單人對電腦</h3>
+          <p data-edit-text="modeAiDesc">挑戰電腦 AI，獲勝自動計時並登上「最快打敗電腦排行榜」！</p>
+        </div>
+        <div id="mode2p" class="mode-card" onclick="selectMode('2p')">
+          <h3 data-edit-text="mode2pTitle">👥 2. 同機雙人對戰</h3>
+          <p data-edit-text="mode2pDesc">同一台電腦鍵盤左右開打（左 A/D/W/S vs 右方向鍵）。</p>
+        </div>
+        <div id="modeOnline" class="mode-card" onclick="selectMode('online')">
+          <h3 data-edit-text="modeOnlineTitle">🌐 3. 線上開房間對打</h3>
+          <p data-edit-text="modeOnlineDesc">產生 4 位數房間代碼，兩台電腦輸入代碼即可即時連線同遊！</p>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1; min-width:200px;">
+          <label id="p1NameLabel">玩家 1（左邊紅燈／藍隊）名稱</label>
+          <input id="p1Name" type="text" placeholder="請輸入名稱" />
+        </div>
+        <div id="p2Wrap" class="hidden" style="flex:1; min-width:200px;">
+          <label>玩家 2（右邊綠燈／紅隊）名稱</label>
+          <input id="p2Name" type="text" value="玩家 2" />
+        </div>
+      </div>
+
+      <div id="localStartWrap">
+        <button class="btn-green" style="width:100%; padding:14px; font-size:17px;" data-edit-text="startBtn" onclick="startLocalGame()">⚔️ 進入擊劍場地！</button>
+      </div>
+
+      <div id="onlineWrap" class="online-box hidden">
+        <div class="row" style="justify-content:space-between; align-items:stretch;">
+          <div style="flex:1; min-width:220px;">
+            <label style="color:#93c5fd;">我是房主（左邊紅燈 1P）</label>
+            <button class="btn-blue" style="width:100%; padding:12px;" onclick="createOnlineRoom()">🏠 建立新房間（產生 4 位數代碼）</button>
+          </div>
+          <div style="flex:1; min-width:240px;">
+            <label style="color:#fde68a;">我要加入朋友的房間（右邊綠燈 2P）</label>
+            <div class="row" style="margin-bottom:0;">
+              <input id="joinCodeInput" type="text" maxlength="4" placeholder="輸入 4 位數代碼（例：4829）" style="flex:1; margin-bottom:0; letter-spacing:3px; font-weight:700;" />
+              <button class="btn-gold" style="padding:11px 18px;" onclick="joinOnlineRoom()">🚀 加入對戰</button>
+            </div>
+          </div>
+        </div>
+        <div id="onlineErr" class="status" style="color:#f87171;"></div>
+      </div>
+
+      <div style="margin-top:16px; color:#cbd5e1; font-size:13px; line-height:1.8;">
+        <strong>操作速覽：</strong>
+        1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜
+        2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。
+      </div>
+    </div>
+
+    <!-- 區塊 2：好友名單 -->
+    <div id="secFriends" class="card hidden" data-edit-pos="friendsCard">
+      <h2 data-edit-text="friendsHeading">👥 好友名單</h2>
+      <div id="friendGuestMsg" class="hidden" style="color:var(--muted);">
+        你目前是訪客身分，請先按右上角「切換帳號」登入後即可使用加好友功能！
+      </div>
+      <div id="friendMemberBox">
+        <div class="row" style="margin-bottom:8px;">
+          <input id="friendInput" type="text" placeholder="輸入好友的帳號..." style="flex:1; margin-bottom:0;" />
+          <button class="btn-green" onclick="doAddFriend()">＋ 加好友</button>
+        </div>
+        <div id="friendStatus" class="status"></div>
+        <div id="friendList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- 區塊 3：計分榜與戰績 CRUD -->
+    <div id="secBoard" class="hidden" data-edit-pos="boardCard">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h2 style="margin:0;" data-edit-text="lbHeading">⚡ 最快打敗電腦排行榜（5 分制）</h2>
+          <button class="btn-gold" onclick="loadLeaderboard()">🔄 重新整理</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>名次</th><th>玩家</th><th>比數</th><th>花費秒數</th><th>紀錄時間</th></tr>
+            </thead>
+            <tbody id="lbBody"><tr><td colspan="5" style="color:var(--muted);">載入中...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-edit-text="recHeading">📋 全部歷史戰績（查詢／修改／刪除）</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="searchPlayer" type="text" placeholder="輸入玩家名稱篩選..." style="max-width:260px; margin-bottom:0;" />
+          <button class="btn-blue" onclick="loadRecords()">🔍 搜尋</button>
+          <button class="btn-outline" onclick="clearSearch()">全部顯示</button>
+        </div>
+        <div id="crudStatus" class="status" style="color:var(--muted);"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>玩家</th><th>對手</th><th>模式</th><th>比數</th><th>結果</th><th>秒數</th><th>備註</th><th>操作</th></tr>
+            </thead>
+            <tbody id="recBody"><tr><td colspan="8" style="color:var(--muted);">載入中...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin_editor.js"></script>
+  <script>
+    let selectedMode = "ai";
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function init() {
+      const user = await refreshUserRole();
+      if (user) {
+        document.getElementById("userLabel").textContent = `👤 ${user.nickname} (@${user.username})`;
+        document.getElementById("p1Name").value = user.nickname;
+        document.getElementById("friendGuestMsg").classList.add("hidden");
+        document.getElementById("friendMemberBox").classList.remove("hidden");
+        if (isAdminUser()) document.getElementById("adminBadge").classList.remove("hidden");
+      } else {
+        document.getElementById("userLabel").textContent = "👤 訪客模式";
+        document.getElementById("p1Name").value = "玩家 1";
+        document.getElementById("friendGuestMsg").classList.remove("hidden");
+        document.getElementById("friendMemberBox").classList.add("hidden");
+      }
+      const tabParam = new URLSearchParams(window.location.search).get("tab");
+      if (tabParam === "board") showSection("board");
+      else if (tabParam === "friends") showSection("friends");
+    }
+
+    function switchAccount() { window.location.href = "login.html"; }
+
+    function showSection(name) {
+      ["play", "friends", "board"].forEach(k => {
+        document.getElementById("tab" + k[0].toUpperCase() + k.slice(1)).classList.toggle("active", k === name);
+        document.getElementById("sec" + k[0].toUpperCase() + k.slice(1)).classList.toggle("hidden", k !== name);
+      });
+      if (name === "friends") loadFriends();
+      if (name === "board") { loadLeaderboard(); loadRecords(); }
+    }
+
+    function selectMode(mode) {
+      selectedMode = mode;
+      document.getElementById("modeAi").classList.toggle("active", mode === "ai");
+      document.getElementById("mode2p").classList.toggle("active", mode === "2p");
+      document.getElementById("modeOnline").classList.toggle("active", mode === "online");
+      document.getElementById("p2Wrap").classList.toggle("hidden", mode !== "2p");
+      document.getElementById("localStartWrap").classList.toggle("hidden", mode === "online");
+      document.getElementById("onlineWrap").classList.toggle("hidden", mode !== "online");
+      document.getElementById("p1NameLabel").textContent =
+        mode === "online" ? "你的選手名稱（會顯示在對戰畫面上）" : "玩家 1（左邊紅燈／藍隊）名稱";
+    }
+
+    function startLocalGame() {
+      const p1 = document.getElementById("p1Name").value.trim() || "玩家 1";
+      const p2 = selectedMode === "2p" ? (document.getElementById("p2Name").value.trim() || "玩家 2") : "電腦 AI";
+      localStorage.setItem("fencing_match_config", JSON.stringify({
+        mode: selectedMode, targetScore: 5, p1Name: p1, p2Name: p2
+      }));
+      window.location.href = "game.html";
+    }
+
+    function createOnlineRoom() {
+      const myName = document.getElementById("p1Name").value.trim() || "房主 1P";
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      localStorage.setItem("fencing_match_config", JSON.stringify({
+        mode: "online", role: "host", roomCode: code, targetScore: 5,
+        p1Name: myName, p2Name: "等待對手加入..."
+      }));
+      window.location.href = "game.html";
+    }
+
+    function joinOnlineRoom() {
+      const myName = document.getElementById("p1Name").value.trim() || "挑戰者 2P";
+      const code = document.getElementById("joinCodeInput").value.trim();
+      const errEl = document.getElementById("onlineErr");
+      if (!/^\d{4}$/.test(code)) {
+        errEl.textContent = "請輸入正確的 4 位數房間代碼（例如 4829）！";
+        return;
+      }
+      localStorage.setItem("fencing_match_config", JSON.stringify({
+        mode: "online", role: "guest", roomCode: code, targetScore: 5,
+        p1Name: "房主 1P", p2Name: myName
+      }));
+      window.location.href = "game.html";
+    }
+
+    async function loadFriends() {
+      const user = getLoggedUser();
+      if (!user) return;
+      const box = document.getElementById("friendList");
+      box.innerHTML = '<span style="color:var(--muted); font-size:13px;">讀取好友中...</span>';
+      const res = await apiGet({ action: "getFriends", username: user.username });
+      if (!res.ok) { box.innerHTML = `<span style="color:#f87171;">${escapeHtml(res.message)}</span>`; return; }
+      if (!res.friends || res.friends.length === 0) {
+        box.innerHTML = '<span style="color:var(--muted); font-size:13px;">目前還沒有好友，輸入帳號試著加一位吧！</span>';
+        return;
+      }
+      box.innerHTML = res.friends.map(f => `
+        <div class="friend-item">
+          <div><strong>${escapeHtml(f.nickname)}</strong> <span style="color:var(--muted); font-size:12px;">(@${escapeHtml(f.username)})</span></div>
+          <div class="row">
+            <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="viewFriendRecord('${escapeHtml(f.nickname)}')">看戰績</button>
+            <button class="btn-danger" onclick="doRemoveFriend('${escapeHtml(f.username)}')">刪除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function viewFriendRecord(nick) {
+      document.getElementById("searchPlayer").value = nick;
+      showSection("board");
+    }
+
+    async function doAddFriend() {
+      const user = getLoggedUser();
+      if (!user) return;
+      const target = document.getElementById("friendInput").value.trim();
+      const st = document.getElementById("friendStatus");
+      st.textContent = "加入中...";
+      const res = await apiPost({ action: "addFriend", username: user.username, friendUsername: target });
+      st.innerHTML = res.ok
+        ? `<span style="color:#34d399;">✅ ${escapeHtml(res.message)}</span>`
+        : `<span style="color:#f87171;">❌ ${escapeHtml(res.message)}</span>`;
+      if (res.ok) { document.getElementById("friendInput").value = ""; loadFriends(); }
+    }
+
+    async function doRemoveFriend(target) {
+      const user = getLoggedUser();
+      if (!user) return;
+      await apiPost({ action: "removeFriend", username: user.username, friendUsername: target });
+      loadFriends();
+    }
+
+    async function loadLeaderboard() {
+      const body = document.getElementById("lbBody");
+      body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">讀取中...</td></tr>';
+      const res = await apiGet({ action: "getLeaderboard", mode: "5分制" });
+      if (!res.ok) { body.innerHTML = `<tr><td colspan="5" style="color:#f87171;">${escapeHtml(res.message)}</td></tr>`; return; }
+      if (!res.leaderboard || res.leaderboard.length === 0) {
+        body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">尚無打贏電腦的紀錄，快去搶下第一名！</td></tr>';
+        return;
+      }
+      const medals = ["🥇", "🥈", "🥉"];
+      body.innerHTML = res.leaderboard.map((r, i) => `
+        <tr>
+          <td><strong>${medals[i] || ("#" + (i + 1))}</strong></td>
+          <td><strong>${escapeHtml(r.player)}</strong></td>
+          <td>${r.myScore} : ${r.oppScore}</td>
+          <td style="color:#fbbf24; font-weight:700;">${r.durationSec} 秒</td>
+          <td style="color:var(--muted); font-size:12px;">${escapeHtml(r.createdAt)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadRecords() {
+      const q = document.getElementById("searchPlayer").value.trim();
+      const body = document.getElementById("recBody");
+      const st = document.getElementById("crudStatus");
+      body.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">讀取中...</td></tr>';
+      const res = await apiGet({ action: "getRecords", player: q });
+      if (!res.ok) { body.innerHTML = `<tr><td colspan="8" style="color:#f87171;">${escapeHtml(res.message)}</td></tr>`; return; }
+      if (!res.records || res.records.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">目前沒有對戰紀錄。</td></tr>';
+        return;
+      }
+      st.textContent = `共找到 ${res.records.length} 筆紀錄`;
+      body.innerHTML = res.records.map(r => `
+        <tr>
+          <td>${escapeHtml(r.player)}</td>
+          <td>${escapeHtml(r.opponent)}</td>
+          <td>${escapeHtml(r.mode)}</td>
+          <td>${r.myScore} : ${r.oppScore}</td>
+          <td class="${r.result === '勝' ? 'win' : 'lose'}">${escapeHtml(r.result)}</td>
+          <td>${r.durationSec}s</td>
+          <td>${escapeHtml(r.note) || '<span style="color:var(--muted);">（無）</span>'}</td>
+          <td>
+            <div class="row" style="gap:6px;">
+              <button class="btn-outline" style="padding:5px 8px; font-size:12px;" onclick="editRecord('${escapeHtml(r.id)}','${escapeHtml(r.player)}','${escapeHtml(r.note)}')">✏️ 改</button>
+              <button class="btn-danger" onclick="deleteRecord('${escapeHtml(r.id)}')">🗑️ 刪</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function editRecord(id, oldPlayer, oldNote) {
+      const p = prompt("修改玩家名稱：", oldPlayer);
+      if (p === null) return;
+      const n = prompt("修改賽後備註：", oldNote);
+      if (n === null) return;
+      const res = await apiPost({ action: "updateRecord", id, player: p.trim(), note: n.trim() });
+      document.getElementById("crudStatus").textContent = res.ok ? "✅ " + res.message : "❌ " + res.message;
+      loadRecords(); loadLeaderboard();
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm("確定刪除這筆紀錄嗎？")) return;
+      const res = await apiPost({ action: "deleteRecord", id });
+      document.getElementById("crudStatus").textContent = res.ok ? "✅ " + res.message : "❌ " + res.message;
+      loadRecords(); loadLeaderboard();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchPlayer").value = "";
+      loadRecords();
+    }
+
+    init();
+  </script>
+</body>
+</html>

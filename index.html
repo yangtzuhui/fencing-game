@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>軍刀擊劍對戰｜載入中</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .bg-layer {
+      position: fixed; inset: 0;
+      background-image: url("loading_bg.png");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.92;
+      z-index: 0;
+    }
+    .overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.3), rgba(11, 17, 32, 0.8));
+      z-index: 1;
+    }
+    .card {
+      position: relative; z-index: 4;
+      text-align: center;
+      padding: 40px 44px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(8px);
+      max-width: 480px;
+      width: 90%;
+    }
+    .icon { font-size: 56px; margin-bottom: 10px; }
+    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 2px; }
+    .sub { color: #cbd5e1; font-size: 14px; margin-bottom: 28px; }
+    .bar-bg {
+      width: 100%; height: 12px; border-radius: 999px;
+      background: rgba(51, 65, 85, 0.85);
+      overflow: hidden; margin-bottom: 12px;
+    }
+    .bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #f59e0b, #ef4444);
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+    .pct { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+    .enter-btn {
+      display: none;
+      padding: 12px 32px; border-radius: 999px; border: none;
+      background: #f59e0b; color: #0f172a;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+      letter-spacing: 1px;
+    }
+    .enter-btn:hover { opacity: 0.92; }
+  </style>
+</head>
+<body data-page-key="index">
+  <div class="bg-layer"></div>
+  <div class="overlay"></div>
+
+  <div class="card" data-edit-pos="loadingCard">
+    <div class="icon">⚔️</div>
+    <h1 data-edit-text="title">軍刀擊劍對戰</h1>
+    <div class="sub" data-edit-text="subtitle">SABRE FENCING · 5 分制決戰</div>
+    <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+    <div id="pctText" class="pct">正在準備劍道與計分器... 0%</div>
+    <button id="enterBtn" class="enter-btn" data-edit-text="enterBtn" onclick="goLogin()">點擊進入遊戲 →</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin_editor.js"></script>
+  <script>
+    let pct = 0;
+    const bar = document.getElementById("barFill");
+    const txt = document.getElementById("pctText");
+    const btn = document.getElementById("enterBtn");
+
+    const timer = setInterval(() => {
+      if (window.__ADMIN_PAUSED__) return;
+      pct = Math.min(100, pct + Math.floor(12 + Math.random() * 18));
+      bar.style.width = pct + "%";
+      txt.textContent = pct < 100 ? `正在準備劍道與計分器... ${pct}%` : "準備完成！";
+      if (pct >= 100) {
+        clearInterval(timer);
+        btn.style.display = "inline-block";
+        // 若是管理員登入中，留時間讓管理員可以點右下角開啟後台布置載入畫面
+        if (!isAdminUser()) {
+          setTimeout(() => { if (!window.__ADMIN_PAUSED__) goLogin(); }, 900);
+        }
+      }
+    }, 180);
+
+    function goLogin() {
+      if (window.__ADMIN_PAUSED__) return;
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>

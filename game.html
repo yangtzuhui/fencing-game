@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>軍刀擊劍對戰｜對戰場地（5 分制）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 14px 14px 80px;
+      user-select: none;
+      position: relative;
+    }
+    .bg-layer {
+      position: fixed; inset: 0;
+      background-size: cover; background-position: center;
+      z-index: 0; pointer-events: none;
+    }
+    .topbar, .stage-wrap, .editor-bar, .controls-hint { position: relative; z-index: 4; }
+    .topbar {
+      width: 100%; max-width: 1200px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 10px; flex-wrap: wrap;
+    }
+    .meta-pill {
+      background: #1e293b; border: 1px solid #334155;
+      padding: 8px 16px; border-radius: 999px;
+      display: flex; align-items: center; gap: 14px; font-size: 14px;
+    }
+    .timer { font-family: monospace; font-size: 18px; font-weight: 800; color: #fbbf24; }
+    .stage-wrap {
+      position: relative;
+      width: 100%; max-width: 1200px;
+      border-radius: 14px; overflow: hidden;
+      border: 2px solid #334155;
+      background: #111827;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    canvas { display: block; width: 100%; height: auto; }
+    .banner {
+      position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #475569;
+      padding: 8px 22px; border-radius: 999px;
+      font-size: 17px; font-weight: 700; letter-spacing: 1px;
+      pointer-events: none; transition: opacity 0.2s;
+    }
+    .editor-bar {
+      width: 100%; max-width: 1200px;
+      background: #1e293b; border: 2px solid #f59e0b; border-radius: 12px;
+      padding: 14px 16px; margin-top: 10px;
+      display: none;
+    }
+    .editor-bar.show { display: block; }
+    .editor-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .editor-chip {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #cbd5e1; font-size: 13px; cursor: pointer;
+    }
+    .editor-chip.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; font-weight: 700; }
+    .editor-input {
+      padding: 5px 8px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 12px; width: 150px;
+    }
+    .controls-hint {
+      width: 100%; max-width: 1200px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 10px; font-size: 13px; color: #94a3b8;
+    }
+    .kbd {
+      display: inline-block; padding: 2px 6px; border-radius: 4px;
+      background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
+      font-family: monospace; font-size: 12px;
+    }
+    button, .btn-link {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #334155;
+      background: #1e293b; color: #f8fafc; font-weight: 600;
+      cursor: pointer; text-decoration: none; font-size: 13px;
+    }
+    button:hover, .btn-link:hover { background: #334155; }
+    .btn-gold { background: #f59e0b; color: #0f172a; border: none; }
+    .btn-green { background: #10b981; color: #0f172a; border: none; }
+    .btn-blue { background: #3b82f6; color: #fff; border: none; }
+    .hidden { display: none !important; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.76);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: #1e293b; border: 1px solid #475569; border-radius: 16px;
+      padding: 26px; max-width: 460px; width: 100%; text-align: center;
+    }
+    .modal input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #475569; background: #0f172a; color: #f8fafc;
+      font-size: 14px; margin: 12px 0;
+    }
+    .room-code-big {
+      font-family: monospace; font-size: 46px; font-weight: 900;
+      letter-spacing: 10px; color: #fbbf24;
+      background: #0f172a; border: 2px dashed #f59e0b;
+      border-radius: 12px; padding: 14px 10px; margin: 14px 0;
+    }
+  </style>
+</head>
+<body data-page-key="game_ui">
+  <div class="bg-layer"></div>
+
+  <div class="topbar" data-edit-pos="gameTopbar">
+    <a class="btn-link" data-edit-text="backBtn" href="lobby.html">← 回主選單</a>
+    <div class="meta-pill">
+      <strong id="p1Label" style="color:#f87171;">玩家 1（紅燈）</strong>
+      <span id="timerDisplay" class="timer">00.0s</span>
+      <strong id="p2Label" style="color:#34d399;">電腦 AI（綠燈）</strong>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <!-- 僅試算表權限設為 admin 的管理員才看得到這顆按鈕！ -->
+      <button id="editToggleBtn" class="btn-gold hidden" onclick="toggleEditor()">🛠️ 場地後台布置（管理員）</button>
+      <button id="restartBtn" onclick="requestResetMatch()">🔄 重新開局</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="gameCanvas" width="1200" height="600"></canvas>
+    <div id="banner" class="banner">預備...</div>
+  </div>
+
+  <!-- 場地後台布置控制列（僅管理員可開） -->
+  <div id="editorBar" class="editor-bar">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="color:#fde68a;">🛠️ 場地後台布置：拖曳線條或方框，並可更換背景與亮燈圖片！</strong>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-green" onclick="saveEditorToCloud()">💾 同步存到 Google 試算表（全體生效）</button>
+        <button onclick="resetEditorLayout()">↩️ 恢復預設</button>
+      </div>
+    </div>
+    <div class="editor-row">
+      <span style="font-size:13px; color:#94a3b8;">點選部件調大小：</span>
+      <div class="editor-chip active" data-target="leftLight" onclick="selectEditBox('leftLight')">左紅燈</div>
+      <div class="editor-chip" data-target="rightLight" onclick="selectEditBox('rightLight')">右綠燈</div>
+      <div class="editor-chip" data-target="leftNum" onclick="selectEditBox('leftNum')">左計分數字</div>
+      <div class="editor-chip" data-target="rightNum" onclick="selectEditBox('rightNum')">右計分數字</div>
+      <label style="font-size:13px;">寬 <input id="boxW" type="range" min="30" max="400" oninput="updateBoxSize()" /></label>
+      <label style="font-size:13px;">高 <input id="boxH" type="range" min="30" max="300" oninput="updateBoxSize()" /></label>
+      <label style="font-size:13px;">角色大小 <input id="fencerSz" type="range" min="120" max="360" oninput="updateFencerSize()" /></label>
+    </div>
+    <div class="editor-row">
+      <span style="font-size:12px; color:#94a3b8;">🖼️ 換圖檔名/網址：</span>
+      <label style="font-size:12px;">背景 <input id="bgSrcInput" class="editor-input" placeholder="bg.png" /></label>
+      <label style="font-size:12px;">左燈 <input id="llSrcInput" class="editor-input" placeholder="light_left.png" /></label>
+      <label style="font-size:12px;">右燈 <input id="rlSrcInput" class="editor-input" placeholder="light_right.png" /></label>
+      <button class="btn-blue" style="padding:5px 12px;" onclick="applyStageImages()">套用圖片</button>
+    </div>
+    <div id="editorMsg" style="font-size:12px; color:#34d399; margin-top:6px;"></div>
+  </div>
+
+  <div class="controls-hint" data-edit-pos="controlsHint">
+    <div id="p1Hint"><strong style="color:#60a5fa;">1P（左）：</strong> <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下無冷卻衝刺/急退）· <span class="kbd">W</span> 出劍 · <span class="kbd">S</span> 格擋</div>
+    <div id="p2Hint"><strong style="color:#f87171;">2P（右）：</strong> <span class="kbd">←</span>/<span class="kbd">→</span> 移動（連按兩下無冷卻衝刺/急退）· <span class="kbd">↑</span> 出劍 · <span class="kbd">↓</span> 格擋</div>
+  </div>
+
+  <!-- 線上開房間等待／連線彈窗 -->
+  <div id="onlineModal" class="modal-bg">
+    <div class="modal">
+      <h2 id="onlineModalTitle" style="margin:0 0 6px;">🌐 線上對戰房間</h2>
+      <div id="roomCodeDisplay" class="room-code-big">----</div>
+      <p id="onlineModalDesc" style="color:#cbd5e1; font-size:14px; line-height:1.6;">正在建立連線...</p>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+        <button id="copyCodeBtn" class="btn-blue" onclick="copyRoomCode()">📋 複製 4 位數代碼</button>
+        <a class="btn-link" href="lobby.html">取消並回主選單</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 賽後結算彈窗 -->
+  <div id="endModal" class="modal-bg">
+    <div class="modal">
+      <h2 id="endTitle" style="margin:0 0 8px;">比賽結束！</h2>
+      <p id="endSummary" style="color:#cbd5e1; margin:6px 0 12px;"></p>
+      <input id="postNote" type="text" placeholder="寫一句賽後備註（選填）" />
+      <div id="saveStatus" style="font-size:13px; min-height:22px; margin-bottom:12px;"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="saveBtn" class="btn-green" onclick="saveMatchRecord()">💾 儲存戰績到 Google 試算表</button>
+        <button onclick="requestResetMatch()">再打一場</button>
+        <a class="btn-link btn-gold" href="lobby.html?tab=board">🏆 看計分榜</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script src="admin_editor.js"></script>
+  <script>
+    const savedCfg = (() => {
+      try { return JSON.parse(localStorage.getItem("fencing_match_config") || "null"); }
+      catch { return null; }
+    })();
+    const CFG = savedCfg || { mode: "ai", targetScore: 5, p1Name: "玩家 1", p2Name: "電腦 AI" };
+    CFG.targetScore = 5;
+
+    const isOnline = CFG.mode === "online";
+    const isHost = isOnline && CFG.role === "host";
+    const isGuest = isOnline && CFG.role === "guest";
+    let onlineReady = !isOnline;
+
+    function refreshNameLabels() {
+      document.getElementById("p1Label").textContent = `${CFG.p1Name}（紅燈）`;
+      document.getElementById("p2Label").textContent = `${CFG.p2Name}（綠燈）`;
+    }
+    refreshNameLabels();
+
+    if (CFG.mode === "ai") {
+      document.getElementById("p2Hint").innerHTML = '<strong style="color:#34d399;">電腦對手：</strong> AI 自動控制（5 分制獲勝會計時上排行榜！）';
+    } else if (isOnline) {
+      document.getElementById("p1Hint").innerHTML = isHost
+        ? '<strong style="color:#60a5fa;">你是房主（左藍隊）：</strong> 用 A/D 或 ←/→ 移動（連按兩下衝刺/急退）、W/↑ 出劍、S/↓ 格擋'
+        : '<strong style="color:#f87171;">你是挑戰者（右紅隊）：</strong> 用 A/D 或 ←/→ 移動（連按兩下衝刺/急退）、W/↑ 出劍、S/↓ 格擋';
+      document.getElementById("p2Hint").innerHTML = `<strong style="color:#fbbf24;">房間代碼：${CFG.roomCode}</strong>`;
+    }
+
+    let LAYOUT = getLayout();
+
+    // 載入圖片
+    const ASSETS = {};
+    function loadAsset(key, src) {
+      const img = new Image();
+      img.ready = false;
+      img.onload = () => { img.ready = true; };
+      img.onerror = () => { img.ready = false; };
+      img.src = src;
+      ASSETS[key] = img;
+    }
+    function reloadAllAssets() {
+      loadAsset("bg", LAYOUT.bgSrc || "bg.png");
+      loadAsset("light_left", LAYOUT.leftLightSrc || "light_left.png");
+      loadAsset("light_right", LAYOUT.rightLightSrc || "light_right.png");
+      ["num_0","num_1","num_2","num_3","num_4","num_5",
+       "p1_idle","p1_attack","p1_parry","p1_dash",
+       "p2_idle","p2_attack","p2_parry","p2_dash","spark","arrow"
+      ].forEach(n => loadAsset(n, n + ".png"));
+    }
+    reloadAllAssets();
+
+    // 檢查管理員權限並載入雲端場地布置
+    async function initCloudStageAndAdmin() {
+      if (getApiUrl()) {
+        const cfgRes = await apiGet({ action: "getSiteConfig" });
+        if (cfgRes.ok && cfgRes.configs && cfgRes.configs.game_stage) {
+          LAYOUT = mergeLayout(cfgRes.configs.game_stage);
+          saveLayoutLocal(LAYOUT);
+          reloadAllAssets();
+          if (phase === "countdown") { p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX; }
+        }
+        await refreshUserRole();
+      }
+      if (isAdminUser()) {
+        document.getElementById("editToggleBtn").classList.remove("hidden");
+      }
+    }
+    initCloudStageAndAdmin();
+
+    // 音效
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, dur, type = "sine", vol = 0.14) {
+      try {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+    const sfxParry = () => { playTone(1480, 0.16, "triangle", 0.22); playTone(2200, 0.12, "square", 0.08); };
+    const sfxHit = () => playTone(520, 0.26, "sawtooth", 0.16);
+    const sfxDash = () => playTone(260, 0.08, "sine", 0.09);
+    const sfxWhistle = () => playTone(880, 0.16, "sine", 0.12);
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 1200, H = 600;
+
+    let scores = { p1: 0, p2: 0 };
+    let matchElapsed = 0, matchEnded = false, recordSaved = false;
+    let phase = "countdown", phaseTimer = 1.25, bannerText = "預備...";
+    let rightOfWay = null, sparks = [], pendingHit = null;
+    let lightLeftOn = false, lightRightOn = false, lastSfxToSend = "";
+    let remoteMoveDir = 0;
+
+    function makePlayer(id, x, facing) {
+      return { id, x, facing, vx: 0, state: "idle", stateTimer: 0, attackStartTime: 0, hitRegistered: false, dashTimer: 0, dashDir: 0, trails: [] };
+    }
+    let p1 = makePlayer("p1", LAYOUT.p1StartX, 1);
+    let p2 = makePlayer("p2", LAYOUT.p2StartX, -1);
+
+    function setBanner(text) {
+      bannerText = text;
+      const el = document.getElementById("banner");
+      el.textContent = text; el.style.opacity = text ? "1" : "0";
+    }
+    function resetRound(msg = "預備...") {
+      p1 = makePlayer("p1", LAYOUT.p1StartX, 1);
+      p2 = makePlayer("p2", LAYOUT.p2StartX, -1);
+      rightOfWay = null; pendingHit = null; lightLeftOn = false; lightRightOn = false;
+      phase = "countdown"; phaseTimer = 1.2; setBanner(msg);
+    }
+    function resetMatch() {
+      scores = { p1: 0, p2: 0 }; matchElapsed = 0; matchEnded = false; recordSaved = false;
+      document.getElementById("timerDisplay").textContent = "00.0s";
+      document.getElementById("endModal").classList.remove("show");
+      document.getElementById("saveBtn").disabled = false;
+      document.getElementById("saveStatus").textContent = "";
+      document.getElementById("postNote").value = "";
+      resetRound("預備...");
+    }
+    function requestResetMatch() {
+      if (isGuest && peerConn && peerConn.open) peerConn.send({ type: "rematch" });
+      else { resetMatch(); if (isHost && peerConn && peerConn.open) peerConn.send({ type: "resetUI" }); }
+    }
+
+    // PeerJS 線上開房
+    const ROOM_PREFIX = "sabre-fencing-tw-room-";
+    let peer = null, peerConn = null;
+    function copyRoomCode() {
+      navigator.clipboard.writeText(CFG.roomCode).then(() => { document.getElementById("copyCodeBtn").textContent = "✅ 已複製代碼！"; });
+    }
+    function initOnlineMultiplayer() {
+      if (!isOnline) return;
+      const modal = document.getElementById("onlineModal");
+      const title = document.getElementById("onlineModalTitle");
+      const desc = document.getElementById("onlineModalDesc");
+      modal.classList.add("show");
+      document.getElementById("roomCodeDisplay").textContent = CFG.roomCode;
+      if (typeof Peer === "undefined") { desc.textContent = "❌ 無法載入連線工具。"; return; }
+
+      if (isHost) {
+        title.textContent = "🏠 房間已建立！等待對手加入";
+        desc.textContent = "把上面 4 位數代碼告訴朋友，請他在主選單輸入這組代碼即可開打！";
+        peer = new Peer(ROOM_PREFIX + CFG.roomCode);
+        peer.on("error", err => { desc.textContent = "❌ 連線錯誤：" + err.type; });
+        peer.on("connection", conn => {
+          peerConn = conn;
+          conn.on("data", msg => {
+            if (msg.type === "hello") {
+              CFG.p2Name = msg.name || "挑戰者 2P"; refreshNameLabels();
+              conn.send({ type: "welcome", hostName: CFG.p1Name });
+              onlineReady = true; modal.classList.remove("show"); resetMatch();
+            } else if (msg.type === "input") {
+              remoteMoveDir = msg.moveDir || 0;
+              if (msg.attack) triggerAttack(p2);
+              if (msg.parry) triggerParry(p2);
+              if (msg.dashDir) triggerDash(p2, msg.dashDir);
+            } else if (msg.type === "rematch") { resetMatch(); conn.send({ type: "resetUI" }); }
+          });
+          conn.on("close", () => { onlineReady = false; setBanner("⚠️ 對手已離開房間"); });
+        });
+      } else if (isGuest) {
+        title.textContent = "🚀 正在連線至房間...";
+        document.getElementById("copyCodeBtn").style.display = "none";
+        desc.textContent = `正在尋找房間代碼 ${CFG.roomCode} ...`;
+        peer = new Peer();
+        peer.on("open", () => {
+          const conn = peer.connect(ROOM_PREFIX + CFG.roomCode);
+          peerConn = conn;
+          conn.on("open", () => conn.send({ type: "hello", name: CFG.p2Name }));
+          conn.on("data", msg => {
+            if (msg.type === "welcome") { CFG.p1Name = msg.hostName || "房主 1P"; refreshNameLabels(); onlineReady = true; modal.classList.remove("show"); }
+            else if (msg.type === "resetUI") { document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; recordSaved = false; matchEnded = false; }
+            else if (msg.type === "state") applyHostState(msg);
+          });
+          conn.on("close", () => { onlineReady = false; setBanner("⚠️ 房主已關閉房間"); });
+        });
+        peer.on("error", err => { desc.textContent = "❌ 找不到房間或連線失敗：" + err.type; });
+      }
+    }
+    function sendGuestInput(extra = {}) {
+      if (!isGuest || !peerConn || !peerConn.open) return;
+      const moveDir = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
+      peerConn.send({ type: "input", moveDir, ...extra });
+    }
+    function applyHostState(st) {
+      p1.x = st.p1.x; p1.state = st.p1.state; p1.dashTimer = st.p1.dashTimer;
+      p2.x = st.p2.x; p2.state = st.p2.state; p2.dashTimer = st.p2.dashTimer;
+      scores = st.scores; matchElapsed = st.matchElapsed;
+      document.getElementById("timerDisplay").textContent = matchElapsed.toFixed(1) + "s";
+      rightOfWay = st.rightOfWay; lightLeftOn = st.lightLeftOn; lightRightOn = st.lightRightOn;
+      setBanner(st.bannerText);
+      if (st.sfx === "parry") { sfxParry(); spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 120); }
+      else if (st.sfx === "hit") sfxHit();
+      else if (st.sfx === "whistle") sfxWhistle();
+      else if (st.sfx === "dash") sfxDash();
+      if (st.matchEnded && !matchEnded) { matchEnded = true; setTimeout(showEndModal, 600); }
+    }
+
+    // 鍵盤控制
+    const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 260;
+    function triggerDash(p, dir) {
+      if (editorMode || phase !== "playing" || p.state === "stunned" || p.state === "startup" || p.state === "active") return;
+      p.dashDir = dir; p.dashTimer = 0.16; sfxDash(); lastSfxToSend = "dash";
+      if (dir === p.facing && !rightOfWay) rightOfWay = p.id;
+    }
+    function triggerAttack(p) {
+      if (editorMode || phase !== "playing" || p.state !== "idle") return;
+      p.state = "startup"; p.stateTimer = 0.11; p.attackStartTime = performance.now(); p.hitRegistered = false;
+      if (!rightOfWay) rightOfWay = p.id;
+    }
+    function triggerParry(p) {
+      if (editorMode || phase !== "playing" || p.state !== "idle") return;
+      p.state = "parry"; p.stateTimer = 0.35;
+    }
+    window.addEventListener("keydown", e => {
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+      if (keys[e.code]) return;
+      keys[e.code] = true;
+      const now = performance.now();
+      if (isGuest) {
+        if (e.code === "KeyD" || e.code === "ArrowRight") { const d = now - (lastTap.gR || 0) < DOUBLE_TAP_MS; lastTap.gR = now; sendGuestInput(d ? { dashDir: 1 } : {}); }
+        if (e.code === "KeyA" || e.code === "ArrowLeft")  { const d = now - (lastTap.gL || 0) < DOUBLE_TAP_MS; lastTap.gL = now; sendGuestInput(d ? { dashDir: -1 } : {}); }
+        if (e.code === "KeyW" || e.code === "ArrowUp") sendGuestInput({ attack: true });
+        if (e.code === "KeyS" || e.code === "ArrowDown") sendGuestInput({ parry: true });
+        return;
+      }
+      const p1R = CFG.mode === "2p" ? ["KeyD"] : ["KeyD","ArrowRight"];
+      const p1L = CFG.mode === "2p" ? ["KeyA"] : ["KeyA","ArrowLeft"];
+      const p1A = CFG.mode === "2p" ? ["KeyW"] : ["KeyW","ArrowUp"];
+      const p1P = CFG.mode === "2p" ? ["KeyS"] : ["KeyS","ArrowDown"];
+      if (p1R.includes(e.code)) { if (now - (lastTap.p1R || 0) < DOUBLE_TAP_MS) triggerDash(p1, 1); lastTap.p1R = now; }
+      if (p1L.includes(e.code)) { if (now - (lastTap.p1L || 0) < DOUBLE_TAP_MS) triggerDash(p1, -1); lastTap.p1L = now; }
+      if (p1A.includes(e.code)) triggerAttack(p1);
+      if (p1P.includes(e.code)) triggerParry(p1);
+      if (CFG.mode === "2p") {
+        if (e.code === "ArrowLeft")  { if (now - (lastTap.p2L || 0) < DOUBLE_TAP_MS) triggerDash(p2, -1); lastTap.p2L = now; }
+        if (e.code === "ArrowRight") { if (now - (lastTap.p2R || 0) < DOUBLE_TAP_MS) triggerDash(p2, 1); lastTap.p2R = now; }
+        if (e.code === "ArrowUp") triggerAttack(p2);
+        if (e.code === "ArrowDown") triggerParry(p2);
+      }
+    });
+    window.addEventListener("keyup", e => { keys[e.code] = false; if (isGuest) sendGuestInput(); });
+
+    // AI & 戰鬥判定
+    let aiThink = 0, aiDir = 0;
+    function updateAI(dt) {
+      aiThink -= dt; const dist = p2.x - p1.x;
+      if ((p1.state === "startup" || p1.state === "active") && dist < 210 && p2.state === "idle" && aiThink <= 0) {
+        const r = Math.random(); if (r < 0.36) triggerParry(p2); else if (r < 0.62) triggerDash(p2, 1); aiThink = 0.22;
+      }
+      if (aiThink <= 0) {
+        aiThink = 0.16 + Math.random() * 0.18;
+        if (dist > 250) { aiDir = -1; if (Math.random() < 0.28) triggerDash(p2, -1); }
+        else if (dist < 145) aiDir = 1;
+        else { const r = Math.random(); if (r < 0.42) { triggerAttack(p2); aiDir = -1; } else if (r < 0.65) aiDir = -1; else if (r < 0.85) aiDir = 1; else aiDir = 0; }
+      }
+      return aiDir;
+    }
+
+    function updatePlayer(p, moveDir, dt) {
+      p.trails = p.trails.filter(t => { t.alpha -= dt * 4.5; return t.alpha > 0; });
+      if (p.dashTimer > 0) { p.dashTimer -= dt; p.vx = p.dashDir * 680; p.trails.push({ x: p.x, alpha: 0.42 }); }
+      else if (p.state === "startup" || p.state === "active") p.vx = p.facing * 290;
+      else if (p.state === "stunned") p.vx = -p.facing * 180;
+      else if (p.state === "recovery" || p.state === "parryRecovery") p.vx = moveDir * 70;
+      else p.vx = moveDir * 240;
+      p.x += p.vx * dt;
+      if (p.stateTimer > 0) {
+        p.stateTimer -= dt;
+        if (p.stateTimer <= 0) {
+          if (p.state === "startup") { p.state = "active"; p.stateTimer = 0.14; }
+          else if (p.state === "active") { p.state = "recovery"; p.stateTimer = 0.28; if (!p.hitRegistered && rightOfWay === p.id) rightOfWay = null; }
+          else if (p.state === "parry") { p.state = "parryRecovery"; p.stateTimer = 0.22; }
+          else p.state = "idle";
+        }
+      }
+    }
+    const getBladeBox = p => ({ x: p.facing === 1 ? p.x + 25 : p.x - 157, y: LAYOUT.floorY - 135, w: 132, h: 40 });
+    const getBodyBox = p => ({ x: p.x - 28, y: LAYOUT.floorY - 160, w: 56, h: 95 });
+    const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    function spawnSparks(x, y) { for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 240; sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.32 }); } }
+    function awardPoint(winnerId, reason, litL, litR) {
+      lightLeftOn = !!litL; lightRightOn = !!litR;
+      if (winnerId) { scores[winnerId] = Math.min(5, scores[winnerId] + 1); sfxHit(); lastSfxToSend = "hit"; }
+      else { sfxWhistle(); lastSfxToSend = "whistle"; }
+      setBanner(reason);
+      if (scores.p1 >= 5 || scores.p2 >= 5) { matchEnded = true; phase = "roundOver"; setTimeout(showEndModal, 850); }
+      else { phase = "roundOver"; phaseTimer = 1.45; }
+    }
+    function checkCombat() {
+      if (p1.x < LAYOUT.leftBound) { awardPoint("p2", `踩出底線！${CFG.p2Name} 得 1 分`, false, true); return; }
+      if (p2.x > LAYOUT.rightBound) { awardPoint("p1", `踩出底線！${CFG.p1Name} 得 1 分`, true, false); return; }
+      if (p2.x - p1.x < 70) { const m = (p1.x + p2.x) / 2; p1.x = m - 35; p2.x = m + 35; }
+      const p1H = p1.state === "active" && !p1.hitRegistered && overlap(getBladeBox(p1), getBodyBox(p2));
+      const p2H = p2.state === "active" && !p2.hitRegistered && overlap(getBladeBox(p2), getBodyBox(p1));
+      if (p1H && p2.state === "parry") { p1.hitRegistered = true; p1.state = "stunned"; p1.stateTimer = 0.42; p2.state = "idle"; p2.stateTimer = 0; rightOfWay = "p2"; spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 120); sfxParry(); lastSfxToSend = "parry"; setBanner(`✨ ${CFG.p2Name} 格擋成功！攻擊權轉移！`); return; }
+      if (p2H && p1.state === "parry") { p2.hitRegistered = true; p2.state = "stunned"; p2.stateTimer = 0.42; p1.state = "idle"; p1.stateTimer = 0; rightOfWay = "p1"; spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 120); sfxParry(); lastSfxToSend = "parry"; setBanner(`✨ ${CFG.p1Name} 格擋成功！攻擊權轉移！`); return; }
+      const now = performance.now();
+      if (p1H) { p1.hitRegistered = true; if (!pendingHit) pendingHit = { p1: true, p2: false, time: now }; else pendingHit.p1 = true; }
+      if (p2H) { p2.hitRegistered = true; if (!pendingHit) pendingHit = { p1: false, p2: true, time: now }; else pendingHit.p2 = true; }
+      if (pendingHit && (now - pendingHit.time > 85 || (pendingHit.p1 && pendingHit.p2))) {
+        if (pendingHit.p1 && pendingHit.p2) {
+          const diff = Math.abs(p1.attackStartTime - p2.attackStartTime);
+          if (diff < 80) awardPoint(null, "⚡ 雙方雙燈同時出劍！重打", true, true);
+          else if (rightOfWay === "p1") awardPoint("p1", `⚔️ 雙燈！${CFG.p1Name} 擁有攻擊權得分！`, true, true);
+          else if (rightOfWay === "p2") awardPoint("p2", `⚔️ 雙燈！${CFG.p2Name} 擁有攻擊權得分！`, true, true);
+          else { const f = p1.attackStartTime < p2.attackStartTime ? "p1" : "p2"; awardPoint(f, `⚔️ 雙燈！${f === "p1" ? CFG.p1Name : CFG.p2Name} 先手得分！`, true, true); }
+        } else if (pendingHit.p1) awardPoint("p1", `🔴 紅燈亮起！${CFG.p1Name} 得分！`, true, false);
+        else if (pendingHit.p2) awardPoint("p2", `🟢 綠燈亮起！${CFG.p2Name} 得分！`, false, true);
+        pendingHit = null;
+      }
+    }
+
+    // 繪製
+    function drawBackground() {
+      if (ASSETS.bg?.ready) ctx.drawImage(ASSETS.bg, 0, 0, W, H);
+      else {
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0f172a"); g.addColorStop(0.78, "#1e293b"); g.addColorStop(1, "#0f172a");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#334155"; ctx.fillRect(LAYOUT.leftBound, LAYOUT.floorY, LAYOUT.rightBound - LAYOUT.leftBound, 24);
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(W/2, LAYOUT.floorY); ctx.lineTo(W/2, LAYOUT.floorY+24); ctx.moveTo(LAYOUT.p1StartX, LAYOUT.floorY); ctx.lineTo(LAYOUT.p1StartX, LAYOUT.floorY+24); ctx.moveTo(LAYOUT.p2StartX, LAYOUT.floorY); ctx.lineTo(LAYOUT.p2StartX, LAYOUT.floorY+24); ctx.stroke();
+        ctx.fillStyle = "#ef4444"; ctx.fillRect(LAYOUT.leftBound-8, LAYOUT.floorY-10, 8, 34); ctx.fillRect(LAYOUT.rightBound, LAYOUT.floorY-10, 8, 34);
+        ctx.fillStyle = "#090d16"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(355, 24, 490, 108, 12); ctx.fill(); ctx.stroke();
+      }
+    }
+    function drawScoringMachine() {
+      const showL = editorMode || lightLeftOn, showR = editorMode || lightRightOn;
+      const ll = LAYOUT.leftLight, rl = LAYOUT.rightLight;
+      if (showL) {
+        if (ASSETS.light_left?.ready) ctx.drawImage(ASSETS.light_left, ll.x, ll.y, ll.w, ll.h);
+        else { ctx.save(); ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 24; ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.roundRect(ll.x, ll.y, ll.w, ll.h, 8); ctx.fill(); ctx.restore(); }
+      } else if (!ASSETS.bg?.ready) { ctx.fillStyle = "#2b1418"; ctx.beginPath(); ctx.roundRect(ll.x, ll.y, ll.w, ll.h, 8); ctx.fill(); }
+      if (showR) {
+        if (ASSETS.light_right?.ready) ctx.drawImage(ASSETS.light_right, rl.x, rl.y, rl.w, rl.h);
+        else { ctx.save(); ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 24; ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.roundRect(rl.x, rl.y, rl.w, rl.h, 8); ctx.fill(); ctx.restore(); }
+      } else if (!ASSETS.bg?.ready) { ctx.fillStyle = "#10281c"; ctx.beginPath(); ctx.roundRect(rl.x, rl.y, rl.w, rl.h, 8); ctx.fill(); }
+      drawScoreDigit(scores.p1, LAYOUT.leftNum, "#f87171");
+      drawScoreDigit(scores.p2, LAYOUT.rightNum, "#34d399");
+    }
+    function drawScoreDigit(val, box, color) {
+      const c = Math.max(0, Math.min(5, val)), img = ASSETS["num_" + c];
+      if (img?.ready) ctx.drawImage(img, box.x, box.y, box.w, box.h);
+      else {
+        if (!ASSETS.bg?.ready) { ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, 8); ctx.fill(); }
+        ctx.fillStyle = color; ctx.font = `bold ${Math.round(box.h * 0.78)}px monospace`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(c), box.x + box.w / 2, box.y + box.h / 2 + 2);
+      }
+    }
+    function pickSprite(p) {
+      const pre = p.id === "p1" ? "p1_" : "p2_";
+      if (p.dashTimer > 0 && ASSETS[pre + "dash"]?.ready) return ASSETS[pre + "dash"];
+      if ((p.state === "startup" || p.state === "active") && ASSETS[pre + "attack"]?.ready) return ASSETS[pre + "attack"];
+      if (p.state === "parry" && ASSETS[pre + "parry"]?.ready) return ASSETS[pre + "parry"];
+      if (ASSETS[pre + "idle"]?.ready) return ASSETS[pre + "idle"];
+      return null;
+    }
+    function drawFencer(p, xPos, alpha = 1) {
+      ctx.save(); ctx.globalAlpha = alpha; const fy = LAYOUT.floorY;
+      if (alpha === 1 && rightOfWay === p.id) {
+        if (ASSETS.arrow?.ready) ctx.drawImage(ASSETS.arrow, xPos - 35, fy - LAYOUT.fencerSize - 50, 70, 70);
+        else { ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.moveTo(xPos, fy-205); ctx.lineTo(xPos-14, fy-228); ctx.lineTo(xPos+14, fy-228); ctx.closePath(); ctx.fill(); ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText("攻擊權", xPos, fy-236); }
+      }
+      const sp = pickSprite(p);
+      if (sp) { const sz = LAYOUT.fencerSize; ctx.drawImage(sp, xPos - sz/2, fy - sz, sz, sz); ctx.restore(); return; }
+      const scale = LAYOUT.fencerSize / 230, color = p.id === "p1" ? "#3b82f6" : "#ef4444", dark = p.id === "p1" ? "#1d4ed8" : "#b91c1c", f = p.facing;
+      ctx.translate(xPos, fy); ctx.scale(scale, scale);
+      const lean = (p.state === "active" || p.dashTimer > 0) ? f * 14 : (p.state === "stunned" ? -f * 16 : 0);
+      ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 10; ctx.lineCap = "round";
+      const lunge = p.state === "active" ? 26 : 0;
+      ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(-f*(22+lunge*0.5), 0); ctx.moveTo(0, -68); ctx.lineTo(f*(24+lunge), 0); ctx.stroke();
+      ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-22+lean*0.4, -142, 44, 78, 12); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.arc(lean*0.6, -162, 22, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(f===1 ? 2+lean*0.6 : -22+lean*0.6, -172, 20, 18);
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 5; ctx.beginPath();
+      if (p.state === "active") { ctx.moveTo(f*10+lean, -125); ctx.lineTo(f*150+lean, -118); }
+      else if (p.state === "startup") { ctx.moveTo(f*8, -125); ctx.lineTo(f*45, -185); }
+      else if (p.state === "parry") { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8; ctx.moveTo(f*36, -75); ctx.lineTo(f*44, -185); }
+      else if (p.state === "recovery" || p.state === "stunned") { ctx.moveTo(f*10, -120); ctx.lineTo(f*60, -70); }
+      else { ctx.moveTo(f*10, -122); ctx.lineTo(f*92, -135); }
+      ctx.stroke(); ctx.restore();
+    }
+    function drawSparks(dt) {
+      sparks = sparks.filter(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; return s.life > 0; });
+      sparks.forEach(s => { if (ASSETS.spark?.ready) ctx.drawImage(ASSETS.spark, s.x-16, s.y-16, 32, 32); else { ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, Math.PI*2); ctx.fill(); } });
+    }
+
+    // 場地後台布置模式（僅管理員可用）
+    let editorMode = false, selectedBoxKey = "leftLight", dragging = null;
+    function toggleEditor() {
+      if (!isAdminUser()) { alert("只有管理員帳號才能開啟後台布置模式！"); return; }
+      editorMode = !editorMode;
+      document.getElementById("editorBar").classList.toggle("show", editorMode);
+      document.getElementById("editToggleBtn").textContent = editorMode ? "✅ 結束布置（回到遊戲）" : "🛠️ 場地後台布置（管理員）";
+      canvas.style.cursor = editorMode ? "grab" : "default";
+      if (editorMode) {
+        p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX;
+        document.getElementById("bgSrcInput").value = LAYOUT.bgSrc || "bg.png";
+        document.getElementById("llSrcInput").value = LAYOUT.leftLightSrc || "light_left.png";
+        document.getElementById("rlSrcInput").value = LAYOUT.rightLightSrc || "light_right.png";
+        syncSliders(); setBanner("🛠️ 場地布置模式：直接用滑鼠拖曳線條或方框");
+      } else resetRound("預備...");
+    }
+    function selectEditBox(k) { selectedBoxKey = k; document.querySelectorAll(".editor-chip").forEach(el => el.classList.toggle("active", el.dataset.target === k)); syncSliders(); }
+    function syncSliders() { const b = LAYOUT[selectedBoxKey]; document.getElementById("boxW").value = b.w; document.getElementById("boxH").value = b.h; document.getElementById("fencerSz").value = LAYOUT.fencerSize; }
+    function updateBoxSize() { LAYOUT[selectedBoxKey].w = Number(document.getElementById("boxW").value); LAYOUT[selectedBoxKey].h = Number(document.getElementById("boxH").value); }
+    function updateFencerSize() { LAYOUT.fencerSize = Number(document.getElementById("fencerSz").value); }
+    function applyStageImages() {
+      LAYOUT.bgSrc = document.getElementById("bgSrcInput").value.trim() || "bg.png";
+      LAYOUT.leftLightSrc = document.getElementById("llSrcInput").value.trim() || "light_left.png";
+      LAYOUT.rightLightSrc = document.getElementById("rlSrcInput").value.trim() || "light_right.png";
+      reloadAllAssets();
+      document.getElementById("editorMsg").textContent = "已預覽圖片，記得按「同步存到 Google 試算表」讓大家生效！";
+    }
+    async function saveEditorToCloud() {
+      const user = getLoggedUser();
+      if (!user) return;
+      saveLayoutLocal(LAYOUT);
+      const msgEl = document.getElementById("editorMsg");
+      msgEl.style.color = "#fbbf24"; msgEl.textContent = "正在同步儲存到 Google 試算表...";
+      const res = await apiPost({ action: "saveSiteConfig", username: user.username, pageKey: "game_stage", config: LAYOUT });
+      msgEl.style.color = res.ok ? "#34d399" : "#f87171";
+      msgEl.textContent = res.ok ? "✅ " + res.message : "❌ " + res.message;
+    }
+    function resetEditorLayout() {
+      LAYOUT = resetLayoutLocal(); reloadAllAssets(); p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX; syncSliders();
+      document.getElementById("editorMsg").textContent = "已恢復預設（按同步儲存會覆蓋雲端）。";
+    }
+    function getCanvasPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; }
+    canvas.addEventListener("mousedown", e => {
+      if (!editorMode) return;
+      const pos = getCanvasPos(e);
+      for (const k of ["leftLight","rightLight","leftNum","rightNum"]) {
+        const b = LAYOUT[k];
+        if (pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h) { selectEditBox(k); dragging = { type: k, ox: pos.x - b.x, oy: pos.y - b.y }; return; }
+      }
+      if (Math.abs(pos.x - LAYOUT.leftBound) < 16) { dragging = { type: "leftBound" }; return; }
+      if (Math.abs(pos.x - LAYOUT.rightBound) < 16) { dragging = { type: "rightBound" }; return; }
+      if (Math.abs(pos.x - LAYOUT.p1StartX) < 18) { dragging = { type: "p1StartX" }; return; }
+      if (Math.abs(pos.x - LAYOUT.p2StartX) < 18) { dragging = { type: "p2StartX" }; return; }
+      if (Math.abs(pos.y - LAYOUT.floorY) < 16) { dragging = { type: "floorY" }; return; }
+    });
+    window.addEventListener("mousemove", e => {
+      if (!editorMode || !dragging) return;
+      const pos = getCanvasPos(e);
+      if (["leftLight","rightLight","leftNum","rightNum"].includes(dragging.type)) {
+        LAYOUT[dragging.type].x = Math.round(Math.max(0, Math.min(W - 20, pos.x - dragging.ox)));
+        LAYOUT[dragging.type].y = Math.round(Math.max(0, Math.min(H - 20, pos.y - dragging.oy)));
+      } else if (dragging.type === "leftBound") LAYOUT.leftBound = Math.round(Math.max(20, Math.min(LAYOUT.p1StartX - 40, pos.x)));
+      else if (dragging.type === "rightBound") LAYOUT.rightBound = Math.round(Math.max(LAYOUT.p2StartX + 40, Math.min(W - 20, pos.x)));
+      else if (dragging.type === "p1StartX") { LAYOUT.p1StartX = Math.round(Math.max(LAYOUT.leftBound + 40, Math.min(LAYOUT.p2StartX - 80, pos.x))); p1.x = LAYOUT.p1StartX; }
+      else if (dragging.type === "p2StartX") { LAYOUT.p2StartX = Math.round(Math.max(LAYOUT.p1StartX + 80, Math.min(LAYOUT.rightBound - 40, pos.x))); p2.x = LAYOUT.p2StartX; }
+      else if (dragging.type === "floorY") LAYOUT.floorY = Math.round(Math.max(240, Math.min(H - 20, pos.y)));
+    });
+    window.addEventListener("mouseup", () => { dragging = null; });
+    function drawEditorGuides() {
+      ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+      ctx.strokeStyle = "#22c55e"; ctx.beginPath(); ctx.moveTo(0, LAYOUT.floorY); ctx.lineTo(W, LAYOUT.floorY); ctx.stroke(); ctx.fillStyle = "#22c55e"; ctx.fillText("↕ 地板高度", W/2, LAYOUT.floorY - 8);
+      ctx.strokeStyle = "#ef4444"; ctx.beginPath(); ctx.moveTo(LAYOUT.leftBound, 0); ctx.lineTo(LAYOUT.leftBound, H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(LAYOUT.rightBound, 0); ctx.lineTo(LAYOUT.rightBound, H); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.fillText("↔ 左底線", LAYOUT.leftBound+34, 180); ctx.fillText("↔ 右底線", LAYOUT.rightBound-34, 180);
+      ctx.strokeStyle = "#60a5fa"; ctx.beginPath(); ctx.moveTo(LAYOUT.p1StartX, 160); ctx.lineTo(LAYOUT.p1StartX, H); ctx.stroke(); ctx.fillStyle = "#60a5fa"; ctx.fillText("↔ 1P 起跑點", LAYOUT.p1StartX, 152);
+      ctx.strokeStyle = "#f472b6"; ctx.beginPath(); ctx.moveTo(LAYOUT.p2StartX, 160); ctx.lineTo(LAYOUT.p2StartX, H); ctx.stroke(); ctx.fillStyle = "#f472b6"; ctx.fillText("↔ 2P 起跑點", LAYOUT.p2StartX, 152);
+      [["leftLight","左紅燈"],["rightLight","右綠燈"],["leftNum","左數字"],["rightNum","右數字"]].forEach(([k, label]) => {
+        const b = LAYOUT[k]; ctx.strokeStyle = selectedBoxKey === k ? "#fbbf24" : "#e2e8f0"; ctx.lineWidth = selectedBoxKey === k ? 3 : 2;
+        ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#fde68a"; ctx.fillText(label, b.x + b.w/2, b.y - 6);
+      });
+      ctx.restore();
+    }
+
+    // 主迴圈
+    let lastTime = performance.now(), netSyncAccum = 0;
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+      if (!editorMode && onlineReady && !isGuest && !matchEnded) {
+        if (phase === "countdown") {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0.45 && bannerText === "預備...") { setBanner("開始！"); sfxWhistle(); lastSfxToSend = "whistle"; }
+          if (phaseTimer <= 0) { phase = "playing"; setBanner(""); }
+        } else if (phase === "playing") {
+          matchElapsed += dt;
+          document.getElementById("timerDisplay").textContent = matchElapsed.toFixed(1) + "s";
+          const p1Dir = CFG.mode === "2p" ? ((keys.KeyD?1:0)-(keys.KeyA?1:0)) : (((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0));
+          const p2Dir = CFG.mode === "2p" ? ((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)) : (isHost ? remoteMoveDir : updateAI(dt));
+          updatePlayer(p1, p1Dir, dt); updatePlayer(p2, p2Dir, dt); checkCombat();
+        } else if (phase === "roundOver") {
+          phaseTimer -= dt; if (phaseTimer <= 0) resetRound("預備...");
+        }
+      }
+      if (isHost && onlineReady && peerConn && peerConn.open) {
+        netSyncAccum += dt;
+        if (netSyncAccum >= 0.033 || lastSfxToSend) {
+          netSyncAccum = 0;
+          peerConn.send({ type: "state", p1: { x: p1.x, state: p1.state, dashTimer: p1.dashTimer }, p2: { x: p2.x, state: p2.state, dashTimer: p2.dashTimer }, scores, matchElapsed, rightOfWay, lightLeftOn, lightRightOn, bannerText, matchEnded, sfx: lastSfxToSend });
+          lastSfxToSend = "";
+        }
+      }
+      ctx.clearRect(0, 0, W, H); drawBackground(); drawScoringMachine();
+      p1.trails.forEach(t => drawFencer(p1, t.x, t.alpha)); p2.trails.forEach(t => drawFencer(p2, t.x, t.alpha));
+      drawFencer(p1, p1.x, 1); drawFencer(p2, p2.x, 1); drawSparks(dt);
+      if (editorMode) drawEditorGuides();
+      requestAnimationFrame(loop);
+    }
+
+    function showEndModal() {
+      const p1Win = scores.p1 > scores.p2;
+      document.getElementById("endTitle").textContent = p1Win ? `🏆 ${CFG.p1Name} 獲勝！` : `🏆 ${CFG.p2Name} 獲勝！`;
+      document.getElementById("endSummary").textContent = `5 分制比數 ${scores.p1} ： ${scores.p2} ｜ 花費時間 ${matchElapsed.toFixed(1)} 秒`;
+      document.getElementById("endModal").classList.add("show");
+    }
+    async function saveMatchRecord() {
+      if (recordSaved) return;
+      const st = document.getElementById("saveStatus"), btn = document.getElementById("saveBtn");
+      btn.disabled = true; st.textContent = "正在存進 Google 試算表...";
+      const p1Win = scores.p1 > scores.p2;
+      const modeName = CFG.mode === "ai" ? "單人對電腦" : (CFG.mode === "online" ? "線上開房" : "同機雙人");
+      const res = await apiPost({ action: "createRecord", player: CFG.p1Name, opponent: CFG.p2Name, mode: modeName, format: "5分制", myScore: scores.p1, oppScore: scores.p2, result: p1Win ? "勝" : "敗", durationSec: Number(matchElapsed.toFixed(1)), note: document.getElementById("postNote").value.trim() });
+      if (res.ok) { recordSaved = true; st.innerHTML = '<span style="color:#34d399;">✅ ' + res.message + '</span>'; }
+      else { btn.disabled = false; st.innerHTML = '<span style="color:#f87171;">❌ ' + res.message + '</span>'; }
+    }
+
+    resetMatch();
+    initOnlineMultiplayer();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
