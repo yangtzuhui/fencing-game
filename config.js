@@ -2,7 +2,7 @@
 // 把你在第 1 關拿到的 Google Apps Script 網址貼在下面雙引號裡面！
 // 例如：const DEFAULT_API_URL = "https://script.google.com/macros/s/你的網址/exec";
 // ============================================================
-const DEFAULT_API_URL = "";
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzpSf8B_5RoXy9cOkCH8BQ67y9v54qAD76G34DREc5xD0xELwIHRO46gTyw36gC5RE/exec";
 
 function getApiUrl() {
   return (localStorage.getItem("fencing_api_url") || DEFAULT_API_URL || "").trim();
