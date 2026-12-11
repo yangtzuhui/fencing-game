@@ -1,5 +1,5 @@
 // ============================================================
-// 全站萬能「🛠️ 後台視覺化編輯器」(admin_editor.js v6)
+// 全站萬能「🛠️ 後台視覺化編輯器」(admin_editor.js v6.1)
 // 只有 Google 試算表「帳號」分頁裡『權限』為 admin 的帳號才看得到編輯按鈕！
 // 功能：全站從頭到尾「所有」部件與文字皆可：
 //   1. 直接滑鼠拖曳移動位置與縮放大小
@@ -24,7 +24,6 @@
     } catch {}
   }
 
-  // 判斷是否為後台編輯器自身元件或不可編輯元件
   function isEditorInternal(el) {
     if (!el || el.nodeType !== 1) return true;
     if (el.closest("#adminToolbar, #adminFabBtn, #editorBar, #customStickerLayer")) return true;
@@ -34,7 +33,6 @@
     return false;
   }
 
-  // 為畫面上所有可互動/可視的部件與文字自動補齊穩定的 data-uid
   function assignAllEditableUids() {
     const selector = [
       "[data-uid]", "[data-edit-text]", "[data-edit-pos]",
@@ -53,13 +51,12 @@
         else if (el.dataset.editPos) el.dataset.uid = "pos_" + el.dataset.editPos;
         else el.dataset.uid = "auto_" + el.tagName.toLowerCase() + "_" + (++autoIdx);
       }
-      // 記錄原始外觀，方便還原
       if (el.dataset.origSaved !== "1") {
         el.dataset.origSaved = "1";
+        // 只針對沒有子元素的純文字/按鈕元素備份 innerHTML，避免覆蓋父容器時破壞子元件綁定
         if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") {
           el.dataset.origHtml = el.innerHTML;
         }
-        el.dataset.origStyle = el.getAttribute("style") || "";
       }
     });
   }
@@ -73,13 +70,33 @@
     return document.querySelector(`[data-uid="${CSS.escape(uid)}"]`);
   }
 
+  // 安全還原：只還原真正被編輯器改動過的元素與屬性，絕不破壞未編輯的父容器或動態進度條
   function restoreElementToOriginal(el) {
-    if (!el || el.dataset.origSaved !== "1") return;
-    if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA" && el.dataset.origHtml !== undefined) {
-      el.innerHTML = el.dataset.origHtml;
+    if (!el) return;
+    if (el.dataset.admHtmlDirty === "1") {
+      if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA" && el.dataset.origHtml !== undefined) {
+        el.innerHTML = el.dataset.origHtml;
+      }
+      delete el.dataset.admHtmlDirty;
     }
-    el.setAttribute("style", el.dataset.origStyle || "");
-    el.classList.remove("adm-img-replaced");
+    if (el.dataset.admStyleDirty === "1") {
+      el.style.transform = "";
+      el.style.transformOrigin = "";
+      el.style.color = "";
+      el.style.fontSize = "";
+      el.style.backgroundImage = "";
+      el.style.backgroundSize = "";
+      el.style.backgroundPosition = "";
+      el.style.backgroundRepeat = "";
+      if (el.classList.contains("adm-img-replaced")) {
+        el.style.background = "";
+        el.style.border = "";
+        el.style.boxShadow = "";
+        el.style.padding = "";
+        el.classList.remove("adm-img-replaced");
+      }
+      delete el.dataset.admStyleDirty;
+    }
   }
 
   function applySingleItem(el, item) {
@@ -92,12 +109,14 @@
     // 1. 換成手繪圖檔（覆蓋成圖片 或 設為背景圖）
     if (item.imgSrc && item.imgSrc.trim()) {
       const src = item.imgSrc.trim();
+      el.dataset.admStyleDirty = "1";
       if (item.imgMode === "bg" || isVoid) {
         el.style.backgroundImage = `url("${src}")`;
         el.style.backgroundSize = "100% 100%";
         el.style.backgroundPosition = "center";
         el.style.backgroundRepeat = "no-repeat";
       } else {
+        el.dataset.admHtmlDirty = "1";
         el.classList.add("adm-img-replaced");
         el.style.background = "transparent";
         el.style.border = "none";
@@ -107,19 +126,26 @@
         el.innerHTML = `<img src="${src.replace(/"/g, "&quot;")}" alt="" style="display:block;width:${wStyle};max-width:100%;height:auto;pointer-events:none;margin:0 auto;" />`;
       }
     } else if (item.text !== undefined && item.text !== null && !isVoid) {
-      // 2. 更改文字內容（僅在未覆蓋成純圖檔時套用）
+      el.dataset.admHtmlDirty = "1";
       el.textContent = item.text;
     }
 
-    // 3. 文字顏色與字體大小
-    if (item.color) el.style.color = item.color;
-    if (item.fontSize && Number(item.fontSize) > 0) el.style.fontSize = Number(item.fontSize) + "px";
+    // 2. 文字顏色與字體大小
+    if (item.color) {
+      el.dataset.admStyleDirty = "1";
+      el.style.color = item.color;
+    }
+    if (item.fontSize && Number(item.fontSize) > 0) {
+      el.dataset.admStyleDirty = "1";
+      el.style.fontSize = Number(item.fontSize) + "px";
+    }
 
-    // 4. 位移與縮放
+    // 3. 位移與縮放
     const x = Number(item.x || 0);
     const y = Number(item.y || 0);
     const sc = Number(item.scale || 1);
     if (x !== 0 || y !== 0 || sc !== 1) {
+      el.dataset.admStyleDirty = "1";
       el.style.transform = `translate(${x}px, ${y}px) scale(${sc})`;
       el.style.transformOrigin = "center center";
     }
@@ -135,13 +161,14 @@
       else bgEl.style.backgroundImage = "";
     }
 
-    // 2. 先還原所有可編輯元素，再依序套用舊版與新版設定
+    // 2. 只還原之前被編輯器改動過的元素
     getAllEditableEls().forEach(el => restoreElementToOriginal(el));
 
     // 相容舊版 texts / positions
     document.querySelectorAll("[data-edit-text]").forEach(el => {
       const k = el.dataset.editText;
       if (pageConfig.texts && pageConfig.texts[k] !== undefined) {
+        el.dataset.admHtmlDirty = "1";
         el.textContent = pageConfig.texts[k];
       }
     });
@@ -149,21 +176,19 @@
       const k = el.dataset.editPos;
       const pos = pageConfig.positions && pageConfig.positions[k];
       if (pos && (pos.x || pos.y)) {
+        el.dataset.admStyleDirty = "1";
         el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
       }
     });
 
-    // 套用新版萬能 items 設定（涵蓋畫面上所有部件與文字）
+    // 套用新版萬能 items 設定
     const items = pageConfig.items || {};
     Object.keys(items).forEach(uid => {
       const el = findElByUid(uid);
       if (el) applySingleItem(el, items[uid]);
     });
 
-    // 編輯模式外框提示
     if (isEditing) refreshEditingOutlines();
-
-    // 4. 繪製自訂貼圖圖層
     renderStickers();
   }
 
@@ -268,7 +293,6 @@
     syncInspectorUI();
   }
 
-  // 全域事件：編輯模式下點擊任意部件即可選取並拖曳移動
   function bindGlobalSelectionAndDrag() {
     document.addEventListener("click", e => {
       if (!isEditing || allowNormalClick) return;
@@ -300,6 +324,7 @@
         item.x = Math.round(ox + (ev.clientX - sx));
         item.y = Math.round(oy + (ev.clientY - sy));
         const sc = Number(item.scale || 1);
+        target.dataset.admStyleDirty = "1";
         target.style.transform = `translate(${item.x}px, ${item.y}px) scale(${sc})`;
         target.style.transformOrigin = "center center";
         const posLbl = document.getElementById("admPosLbl");
@@ -314,7 +339,6 @@
     }, true);
   }
 
-  // 本機圖片上傳轉去背 PNG DataURL（自動縮圖避免超過試算表單格上限）
   function pickLocalImage(maxDim, onDone) {
     let picker = document.getElementById("admHiddenFilePicker");
     if (!picker) {
@@ -470,7 +494,6 @@
     `;
     document.body.appendChild(bar);
 
-    // 綁定 Inspector 控制項
     document.getElementById("admApplyText").onclick = () => {
       if (!selectedUid) return;
       const item = getOrCreateItem(selectedUid);
@@ -553,7 +576,6 @@
       setMsg("已還原此部件為預設樣式。", false);
     };
 
-    // 切換是否允許正常點擊（方便在後台開啟狀態下切換分頁/模式）
     document.getElementById("admToggleClickMode").onclick = () => {
       allowNormalClick = !allowNormalClick;
       const btn = document.getElementById("admToggleClickMode");
@@ -562,7 +584,6 @@
       renderStickers();
     };
 
-    // game.html 專屬：預覽結算與線上彈窗以便直接編輯
     if (isGamePage) {
       document.getElementById("admPreviewEndModal").onclick = () => {
         const m = document.getElementById("endModal");
@@ -574,7 +595,6 @@
       };
     }
 
-    // 整頁背景與自由貼圖
     document.getElementById("admBgApply").onclick = () => {
       pageConfig.bgImage = document.getElementById("admBgInput").value.trim();
       applyPageConfig();
@@ -656,7 +676,6 @@
     document.getElementById("adminFabBtn").textContent = isEditing ? "✅ 關閉全站後台" : "🛠️ 全站後台布置（管理員）";
     document.getElementById("admBgInput").value = pageConfig.bgImage || "";
     assignAllEditableUids();
-    // 在載入頁開啟後台時，強制顯示進入按鈕方便管理員編輯
     if (PAGE_KEY === "index" && isEditing) {
       const enterBtn = document.getElementById("enterBtn");
       if (enterBtn) enterBtn.style.display = "inline-block";

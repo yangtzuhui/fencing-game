@@ -84,20 +84,20 @@
   <script src="admin_editor.js"></script>
   <script>
     let pct = 0;
-    const bar = document.getElementById("barFill");
-    const txt = document.getElementById("pctText");
-    const btn = document.getElementById("enterBtn");
 
     const timer = setInterval(() => {
       if (window.__ADMIN_PAUSED__) return;
+      const bar = document.getElementById("barFill");
+      const txt = document.getElementById("pctText");
+      const btn = document.getElementById("enterBtn");
       pct = Math.min(100, pct + Math.floor(12 + Math.random() * 18));
-      bar.style.width = pct + "%";
-      if (!txt.classList.contains("adm-img-replaced")) {
+      if (bar) bar.style.width = pct + "%";
+      if (txt && !txt.classList.contains("adm-img-replaced")) {
         txt.textContent = pct < 100 ? `正在準備劍道與計分器... ${pct}%` : "準備完成！";
       }
       if (pct >= 100) {
         clearInterval(timer);
-        btn.style.display = "inline-block";
+        if (btn) btn.style.display = "inline-block";
         if (!isAdminUser()) {
           setTimeout(() => { if (!window.__ADMIN_PAUSED__) goLogin(); }, 900);
         }
