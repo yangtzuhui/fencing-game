@@ -3,20 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>軍刀擊劍對戰｜登入與註冊</title>
+  <title>戳戳大對決｜登入與註冊</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      background: #fdfcf8;
+      color: #27272a;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
       position: relative;
+      background-image:
+        radial-gradient(rgba(0,0,0,0.035) 1px, transparent 0),
+        radial-gradient(rgba(0,0,0,0.02) 1px, transparent 0);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
     }
     .bg-layer {
       position: fixed; inset: 0;
@@ -27,48 +32,57 @@
     }
     .overlay {
       position: fixed; inset: 0;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(253, 252, 248, 0.55);
       z-index: 1;
     }
     .top-action { position: fixed; top: 16px; right: 16px; z-index: 10; }
     .panel {
       position: relative; z-index: 4;
-      width: 100%; max-width: 420px;
-      background: rgba(30, 41, 59, 0.9);
-      border: 1px solid #334155;
-      border-radius: 18px;
+      width: 100%; max-width: 430px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px solid #3f3f46;
+      border-radius: 22px 16px 24px 14px / 16px 22px 14px 20px;
       padding: 28px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      box-shadow: 6px 6px 0 rgba(63, 63, 70, 0.16);
     }
-    h1 { margin: 0 0 6px; font-size: 24px; text-align: center; }
-    .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 25px; text-align: center; color: #18181b; }
+    .sub { text-align: center; color: #52525b; font-size: 13px; margin-bottom: 20px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
     .tab {
-      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #334155;
-      background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; text-align: center;
+      flex: 1; padding: 10px;
+      border-radius: 14px 10px 12px 14px / 10px 12px 14px 10px;
+      border: 2px solid #52525b;
+      background: #ffffff; color: #52525b; font-weight: 800; cursor: pointer; text-align: center;
     }
-    .tab.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
-    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    .tab.active { background: #dbeafe; color: #1e3a8a; border-color: #2563eb; box-shadow: 2px 2px 0 #2563eb; }
+    label { display: block; font-size: 13px; color: #3f3f46; font-weight: 700; margin-bottom: 6px; }
     input {
-      width: 100%; padding: 11px 12px; border-radius: 8px;
-      border: 1px solid #475569; background: #0f172a; color: #f8fafc;
+      width: 100%; padding: 10px 12px;
+      border-radius: 12px 10px 14px 10px / 10px 14px 10px 12px;
+      border: 2px solid #52525b; background: #fffdf9; color: #18181b;
       font-size: 14px; margin-bottom: 14px;
     }
+    input:focus { outline: none; border-color: #ef4444; background: #ffffff; }
     button {
-      padding: 11px 16px; border-radius: 8px; border: none;
-      font-size: 14px; font-weight: 700; cursor: pointer;
+      padding: 11px 16px;
+      border-radius: 18px 12px 20px 12px / 12px 18px 12px 20px;
+      border: 2px solid #27272a;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      box-shadow: 3px 3px 0 rgba(39, 39, 42, 0.25);
+      transition: transform 0.1s;
     }
-    .btn-primary { width: 100%; background: #10b981; color: #0f172a; margin-bottom: 10px; }
-    .btn-ghost { width: 100%; background: transparent; border: 1px solid #475569; color: #cbd5e1; }
-    .btn-gear { background: rgba(30, 41, 59, 0.9); border: 1px solid #f59e0b; color: #fde68a; font-size: 13px; }
-    .status { font-size: 13px; min-height: 20px; margin-bottom: 10px; text-align: center; }
-    .ok { color: #34d399; }
-    .err { color: #f87171; }
+    button:hover { transform: translate(-1px, -1px); }
+    button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(39, 39, 42, 0.25); }
+    .btn-primary { width: 100%; background: #bbf7d0; color: #14532d; margin-bottom: 10px; }
+    .btn-ghost { width: 100%; background: #ffffff; color: #3f3f46; }
+    .btn-gear { background: #fef08a; color: #18181b; font-size: 13px; }
+    .status { font-size: 13px; min-height: 20px; margin-bottom: 10px; text-align: center; font-weight: 700; }
+    .ok { color: #15803d; }
+    .err { color: #dc2626; }
     .hidden { display: none !important; }
     .api-box {
-      margin-bottom: 16px; padding: 12px; border-radius: 10px;
-      background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b;
+      margin-bottom: 16px; padding: 12px; border-radius: 12px;
+      background: #fef9c3; border: 2px dashed #ca8a04;
     }
   </style>
 </head>
@@ -86,9 +100,9 @@
     <div class="sub" data-uid="login_sub" data-edit-text="subtitle">登入帳號即可加好友、紀錄戰績與衝排行榜</div>
 
     <div id="apiBox" class="api-box hidden">
-      <label style="color:#fde68a;">Google Apps Script 網址（僅管理員可修改）</label>
+      <label style="color:#854d0e;">Google Apps Script 網址（僅管理員可修改）</label>
       <input id="apiUrlInput" type="text" placeholder="貼上 https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" />
-      <button style="width:100%; background:#f59e0b; color:#0f172a; padding:8px;" onclick="saveAndTestApi()">儲存並測試連線</button>
+      <button style="width:100%; background:#fde047; color:#18181b; padding:8px;" onclick="saveAndTestApi()">儲存並測試連線</button>
       <div id="apiStatus" class="status" style="margin-top:6px; margin-bottom:0;"></div>
     </div>
 

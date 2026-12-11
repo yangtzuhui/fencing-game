@@ -3,27 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>軍刀擊劍對戰｜主選單（三種模式、好友、計分榜）</title>
+  <title>戳戳大對決｜主選單（三種模式、好友、計分榜）</title>
   <style>
     :root {
-      --card: rgba(30, 41, 59, 0.9);
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --blue: #3b82f6;
-      --red: #ef4444;
-      --gold: #f59e0b;
-      --green: #10b981;
+      --card: rgba(255, 255, 255, 0.95);
+      --border: #3f3f46;
+      --text: #18181b;
+      --muted: #52525b;
+      --blue: #dbeafe;
+      --red: #fee2e2;
+      --gold: #fef08a;
+      --green: #bbf7d0;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-      background: #0f172a;
+      background: #fdfcf8;
       color: var(--text);
       min-height: 100vh;
       padding: 20px 16px 80px;
       position: relative;
+      background-image:
+        radial-gradient(rgba(0,0,0,0.035) 1px, transparent 0),
+        radial-gradient(rgba(0,0,0,0.02) 1px, transparent 0);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
     }
     .bg-layer {
       position: fixed; inset: 0;
@@ -34,7 +39,7 @@
     }
     .overlay {
       position: fixed; inset: 0;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(253, 252, 248, 0.58);
       z-index: 1;
     }
     .container { position: relative; z-index: 4; max-width: 1060px; margin: 0 auto; }
@@ -42,72 +47,92 @@
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
     }
-    h1 { margin: 0; font-size: 26px; }
+    h1 { margin: 0; font-size: 28px; color: #18181b; }
     .user-badge {
       display: flex; align-items: center; gap: 10px;
-      background: var(--card); border: 1px solid var(--border);
+      background: var(--card); border: 2px solid var(--border);
       padding: 8px 14px; border-radius: 999px; font-size: 14px;
+      box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.14);
     }
     .admin-tag {
-      background: #f59e0b; color: #0f172a; font-size: 11px; font-weight: 800;
-      padding: 2px 8px; border-radius: 999px;
+      background: #fef08a; color: #18181b; border: 1.5px solid #27272a;
+      font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
     }
     .nav-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
     .nav-tab {
-      padding: 11px 20px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--card); color: var(--muted); font-weight: 700; cursor: pointer;
+      padding: 11px 20px;
+      border-radius: 16px 12px 18px 10px / 12px 16px 10px 14px;
+      border: 2px solid var(--border);
+      background: var(--card); color: var(--muted); font-weight: 800; cursor: pointer;
+      box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.14);
     }
-    .nav-tab.active { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+    .nav-tab.active { background: var(--gold); color: #18181b; border-color: #18181b; box-shadow: 3px 3px 0 #18181b; }
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 22px; margin-bottom: 18px;
-      backdrop-filter: blur(8px);
+      background: var(--card); border: 2.5px solid var(--border);
+      border-radius: 22px 16px 24px 14px / 16px 22px 14px 20px;
+      padding: 22px; margin-bottom: 18px;
+      box-shadow: 5px 5px 0 rgba(63, 63, 70, 0.14);
     }
-    .card h2 { margin: 0 0 14px; font-size: 19px; }
+    .card h2 { margin: 0 0 14px; font-size: 19px; color: #18181b; }
     .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .mode-card {
-      padding: 18px; border-radius: 12px; border: 2px solid var(--border);
-      background: rgba(15, 23, 42, 0.85); cursor: pointer; transition: border-color 0.15s;
+      padding: 18px;
+      border-radius: 18px 12px 20px 14px / 12px 18px 14px 16px;
+      border: 2px solid #71717a;
+      background: #fffdf9; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s;
     }
-    .mode-card.active { border-color: var(--gold); background: rgba(245, 158, 11, 0.14); }
-    .mode-card h3 { margin: 0 0 6px; font-size: 17px; }
+    .mode-card:hover { transform: translate(-1px, -1px); }
+    .mode-card.active {
+      border: 2.5px solid #ef4444; background: #fef2f2;
+      box-shadow: 4px 4px 0 rgba(239, 68, 68, 0.28);
+    }
+    .mode-card h3 { margin: 0 0 6px; font-size: 17px; color: #18181b; }
     .mode-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
     .online-box {
-      padding: 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.85);
-      border: 1px solid #3b82f6; margin-bottom: 14px;
+      padding: 16px; border-radius: 14px; background: #eff6ff;
+      border: 2px dashed #2563eb; margin-bottom: 14px;
     }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    label { display: block; font-size: 13px; color: #3f3f46; font-weight: 700; margin-bottom: 6px; }
     input {
-      width: 100%; padding: 10px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      width: 100%; padding: 10px 12px;
+      border-radius: 12px 10px 14px 10px / 10px 14px 10px 12px;
+      border: 2px solid #52525b; background: #ffffff; color: var(--text);
       font-size: 14px; margin-bottom: 12px;
     }
+    input:focus { outline: none; border-color: #ef4444; }
     button {
-      padding: 10px 16px; border-radius: 8px; border: none;
-      font-size: 14px; font-weight: 700; cursor: pointer;
+      padding: 10px 16px;
+      border-radius: 16px 10px 18px 12px / 10px 16px 12px 18px;
+      border: 2px solid #27272a;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      box-shadow: 3px 3px 0 rgba(39, 39, 42, 0.22);
+      transition: transform 0.1s;
     }
-    .btn-green { background: var(--green); color: #0f172a; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    .btn-gold { background: var(--gold); color: #0f172a; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-danger { background: var(--red); color: #fff; padding: 6px 10px; font-size: 12px; }
+    button:hover { transform: translate(-1px, -1px); }
+    button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(39, 39, 42, 0.22); }
+    .btn-green { background: var(--green); color: #14532d; }
+    .btn-blue { background: var(--blue); color: #1e3a8a; }
+    .btn-gold { background: var(--gold); color: #18181b; }
+    .btn-outline { background: #ffffff; color: var(--text); }
+    .btn-danger { background: var(--red); color: #991b1b; padding: 6px 10px; font-size: 12px; }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .friend-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; background: #0f172a; border: 1px solid var(--border);
-      border-radius: 10px; margin-bottom: 8px;
+      padding: 10px 14px; background: #fffdf9; border: 2px solid #71717a;
+      border-radius: 12px; margin-bottom: 8px;
     }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); background: rgba(15, 23, 42, 0.6); }
-    .win { color: #34d399; font-weight: 700; }
-    .lose { color: #f87171; font-weight: 700; }
+    th, td { padding: 10px 12px; border-bottom: 1.5px dashed #a1a1aa; text-align: left; }
+    th { color: #3f3f46; background: #f4f4f5; font-weight: 800; }
+    .win { color: #15803d; font-weight: 800; }
+    .lose { color: #dc2626; font-weight: 800; }
     .kbd {
-      display: inline-block; padding: 2px 6px; border-radius: 4px;
-      background: #0f172a; border: 1px solid #475569; font-family: monospace; font-size: 12px;
+      display: inline-block; padding: 2px 6px; border-radius: 5px;
+      background: #ffffff; border: 1.5px solid #3f3f46; font-family: monospace; font-size: 12px;
+      box-shadow: 1px 1px 0 #3f3f46;
     }
-    .status { font-size: 13px; min-height: 20px; margin: 6px 0; }
+    .status { font-size: 13px; min-height: 20px; margin: 6px 0; font-weight: 700; }
     .hidden { display: none; }
   </style>
 </head>
@@ -117,7 +142,7 @@
 
   <div class="container">
     <header data-uid="lobby_header" data-edit-pos="headerBar">
-      <h1 data-uid="lobby_title" data-edit-text="mainTitle">⚔️ 擊劍對戰主選單（5 分制）</h1>
+      <h1 data-uid="lobby_title" data-edit-text="mainTitle">⚔️ 戳戳大對決｜主選單</h1>
       <div class="user-badge" data-uid="lobby_user_badge">
         <span id="userLabel" data-uid="lobby_user_label">訪客模式</span>
         <span id="adminBadge" class="admin-tag hidden" data-uid="lobby_admin_badge">👑 管理員</span>
@@ -151,37 +176,37 @@
 
       <div class="row">
         <div style="flex:1; min-width:200px;">
-          <label id="p1NameLabel" data-uid="lobby_p1_lbl">玩家 1（左邊紅燈／藍隊）名稱</label>
+          <label id="p1NameLabel" data-uid="lobby_p1_lbl">玩家 1（左邊紅燈／藍頭帶）名稱</label>
           <input id="p1Name" data-uid="lobby_p1_inp" type="text" placeholder="請輸入名稱" />
         </div>
         <div id="p2Wrap" class="hidden" style="flex:1; min-width:200px;">
-          <label data-uid="lobby_p2_lbl">玩家 2（右邊綠燈／紅隊）名稱</label>
+          <label data-uid="lobby_p2_lbl">玩家 2（右邊綠燈／紅頭帶）名稱</label>
           <input id="p2Name" data-uid="lobby_p2_inp" type="text" value="玩家 2" />
         </div>
       </div>
 
       <div id="localStartWrap">
-        <button class="btn-green" data-uid="lobby_start_btn" style="width:100%; padding:14px; font-size:17px;" data-edit-text="startBtn" onclick="startLocalGame()">⚔️ 進入擊劍場地！</button>
+        <button class="btn-green" data-uid="lobby_start_btn" style="width:100%; padding:14px; font-size:17px;" data-edit-text="startBtn" onclick="startLocalGame()">⚔️ 進入手繪擊劍場地！</button>
       </div>
 
       <div id="onlineWrap" class="online-box hidden" data-uid="lobby_online_box">
         <div class="row" style="justify-content:space-between; align-items:stretch;">
           <div style="flex:1; min-width:220px;">
-            <label data-uid="lobby_host_lbl" style="color:#93c5fd;">我是房主（左邊紅燈 1P）</label>
+            <label data-uid="lobby_host_lbl" style="color:#1e40af;">我是房主（左邊紅燈 1P）</label>
             <button class="btn-blue" data-uid="lobby_host_btn" style="width:100%; padding:12px;" onclick="createOnlineRoom()">🏠 建立新房間（產生 4 位數代碼）</button>
           </div>
           <div style="flex:1; min-width:240px;">
-            <label data-uid="lobby_join_lbl" style="color:#fde68a;">我要加入朋友的房間（右邊綠燈 2P）</label>
+            <label data-uid="lobby_join_lbl" style="color:#92400e;">我要加入朋友的房間（右邊綠燈 2P）</label>
             <div class="row" style="margin-bottom:0;">
               <input id="joinCodeInput" data-uid="lobby_join_inp" type="text" maxlength="4" placeholder="輸入 4 位數代碼（例：4829）" style="flex:1; margin-bottom:0; letter-spacing:3px; font-weight:700;" />
               <button class="btn-gold" data-uid="lobby_join_btn" style="padding:11px 18px;" onclick="joinOnlineRoom()">🚀 加入對戰</button>
             </div>
           </div>
         </div>
-        <div id="onlineErr" class="status" style="color:#f87171;"></div>
+        <div id="onlineErr" class="status" style="color:#dc2626;"></div>
       </div>
 
-      <div data-uid="lobby_controls_tip" style="margin-top:16px; color:#cbd5e1; font-size:13px; line-height:1.8;">
+      <div data-uid="lobby_controls_tip" style="margin-top:16px; color:#52525b; font-size:13px; line-height:1.9;">
         <strong>操作速覽：</strong>
         1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜
         2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。
@@ -290,7 +315,7 @@
       document.getElementById("onlineWrap").classList.toggle("hidden", mode !== "online");
       const lbl = document.getElementById("p1NameLabel");
       if (!lbl.classList.contains("adm-img-replaced")) {
-        lbl.textContent = mode === "online" ? "你的選手名稱（會顯示在對戰畫面上）" : "玩家 1（左邊紅燈／藍隊）名稱";
+        lbl.textContent = mode === "online" ? "你的選手名稱（會顯示在對戰畫面上）" : "玩家 1（左邊紅燈／藍頭帶）名稱";
       }
     }
 
@@ -334,7 +359,7 @@
       const box = document.getElementById("friendList");
       box.innerHTML = '<span style="color:var(--muted); font-size:13px;">讀取好友中...</span>';
       const res = await apiGet({ action: "getFriends", username: user.username });
-      if (!res.ok) { box.innerHTML = `<span style="color:#f87171;">${escapeHtml(res.message)}</span>`; return; }
+      if (!res.ok) { box.innerHTML = `<span style="color:#dc2626;">${escapeHtml(res.message)}</span>`; return; }
       if (!res.friends || res.friends.length === 0) {
         box.innerHTML = '<span style="color:var(--muted); font-size:13px;">目前還沒有好友，輸入帳號試著加一位吧！</span>';
         return;
@@ -363,8 +388,8 @@
       st.textContent = "加入中...";
       const res = await apiPost({ action: "addFriend", username: user.username, friendUsername: target });
       st.innerHTML = res.ok
-        ? `<span style="color:#34d399;">✅ ${escapeHtml(res.message)}</span>`
-        : `<span style="color:#f87171;">❌ ${escapeHtml(res.message)}</span>`;
+        ? `<span style="color:#15803d;">✅ ${escapeHtml(res.message)}</span>`
+        : `<span style="color:#dc2626;">❌ ${escapeHtml(res.message)}</span>`;
       if (res.ok) { document.getElementById("friendInput").value = ""; loadFriends(); }
     }
 
@@ -379,7 +404,7 @@
       const body = document.getElementById("lbBody");
       body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">讀取中...</td></tr>';
       const res = await apiGet({ action: "getLeaderboard", mode: "5分制" });
-      if (!res.ok) { body.innerHTML = `<tr><td colspan="5" style="color:#f87171;">${escapeHtml(res.message)}</td></tr>`; return; }
+      if (!res.ok) { body.innerHTML = `<tr><td colspan="5" style="color:#dc2626;">${escapeHtml(res.message)}</td></tr>`; return; }
       if (!res.leaderboard || res.leaderboard.length === 0) {
         body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">尚無打贏電腦的紀錄，快去搶下第一名！</td></tr>';
         return;
@@ -390,7 +415,7 @@
           <td><strong>${medals[i] || ("#" + (i + 1))}</strong></td>
           <td><strong>${escapeHtml(r.player)}</strong></td>
           <td>${r.myScore} : ${r.oppScore}</td>
-          <td style="color:#fbbf24; font-weight:700;">${r.durationSec} 秒</td>
+          <td style="color:#b45309; font-weight:800;">${r.durationSec} 秒</td>
           <td style="color:var(--muted); font-size:12px;">${escapeHtml(r.createdAt)}</td>
         </tr>
       `).join("");
@@ -402,7 +427,7 @@
       const st = document.getElementById("crudStatus");
       body.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">讀取中...</td></tr>';
       const res = await apiGet({ action: "getRecords", player: q });
-      if (!res.ok) { body.innerHTML = `<tr><td colspan="8" style="color:#f87171;">${escapeHtml(res.message)}</td></tr>`; return; }
+      if (!res.ok) { body.innerHTML = `<tr><td colspan="8" style="color:#dc2626;">${escapeHtml(res.message)}</td></tr>`; return; }
       if (!res.records || res.records.length === 0) {
         body.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">目前沒有對戰紀錄。</td></tr>';
         return;

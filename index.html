@@ -3,20 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>軍刀擊劍對戰｜載入中</title>
+  <title>戳戳大對決｜載入中</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=ChenYuluoyan&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-      background: #0b1120;
-      color: #f8fafc;
+      background: #fdfcf8;
+      color: #2c2c2c;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       position: relative;
+      background-image:
+        radial-gradient(rgba(0,0,0,0.03) 1px, transparent 0),
+        radial-gradient(rgba(0,0,0,0.025) 1px, transparent 0);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
     }
     .bg-layer {
       position: fixed; inset: 0;
@@ -28,43 +36,57 @@
     }
     .overlay {
       position: fixed; inset: 0;
-      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.3), rgba(11, 17, 32, 0.8));
+      background: rgba(253, 252, 248, 0.45);
       z-index: 1;
     }
     .card {
       position: relative; z-index: 4;
       text-align: center;
-      padding: 40px 44px;
-      border-radius: 20px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      backdrop-filter: blur(8px);
+      padding: 38px 42px;
+      border-radius: 24px 18px 26px 16px / 18px 24px 16px 22px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid #3f3f46;
+      box-shadow: 6px 6px 0 rgba(63, 63, 70, 0.16);
       max-width: 480px;
       width: 90%;
     }
-    .icon { font-size: 56px; margin-bottom: 10px; }
-    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 2px; }
-    .sub { color: #cbd5e1; font-size: 14px; margin-bottom: 28px; }
+    .icon { font-size: 52px; margin-bottom: 8px; }
+    h1 {
+      margin: 0 0 6px; font-size: 34px; letter-spacing: 3px; color: #18181b;
+    }
+    .sub { color: #52525b; font-size: 14px; margin-bottom: 24px; letter-spacing: 1px; }
     .bar-bg {
-      width: 100%; height: 12px; border-radius: 999px;
-      background: rgba(51, 65, 85, 0.85);
+      width: 100%; height: 16px;
+      border-radius: 14px 10px 12px 14px / 10px 14px 10px 12px;
+      background: #f4f4f5;
+      border: 2px solid #3f3f46;
       overflow: hidden; margin-bottom: 12px;
+      padding: 2px;
     }
     .bar-fill {
       height: 100%; width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #f59e0b, #ef4444);
+      background: repeating-linear-gradient(
+        -45deg,
+        #ef4444, #ef4444 8px,
+        #f87171 8px, #f87171 14px
+      );
       border-radius: 999px;
       transition: width 0.12s linear;
     }
-    .pct { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+    .pct { font-size: 13px; color: #52525b; margin-bottom: 20px; font-weight: 700; }
     .enter-btn {
       display: none;
-      padding: 12px 32px; border-radius: 999px; border: none;
-      background: #f59e0b; color: #0f172a;
-      font-size: 16px; font-weight: 800; cursor: pointer;
-      letter-spacing: 1px;
+      padding: 12px 32px;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      border: 2.5px solid #27272a;
+      background: #fef08a; color: #18181b;
+      font-size: 16px; font-weight: 900; cursor: pointer;
+      letter-spacing: 1.5px;
+      box-shadow: 3px 3px 0 #27272a;
+      transition: transform 0.1s;
     }
-    .enter-btn:hover { opacity: 0.92; }
+    .enter-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #27272a; }
+    .enter-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #27272a; }
   </style>
 </head>
 <body data-page-key="index">
@@ -72,11 +94,23 @@
   <div class="overlay"></div>
 
   <div class="card" data-uid="idx_card" data-edit-pos="loadingCard">
-    <div class="icon" data-uid="idx_icon">⚔️</div>
-    <h1 data-uid="idx_title" data-edit-text="title">軍刀擊劍對戰</h1>
-    <div class="sub" data-uid="idx_sub" data-edit-text="subtitle">SABRE FENCING · 5 分制決戰</div>
+    <div class="icon" data-uid="idx_icon">
+      <svg width="88" height="62" viewBox="0 0 88 62" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;">
+        <!-- 手繪小劍客插圖 -->
+        <circle cx="56" cy="20" r="11" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M46 17 Q56 19 66 17" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M56 31 L55 47" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M43 56 Q55 44 67 56" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M55 37 L69 40" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M55 37 L38 35" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="35" cy="35" r="3.5" stroke="#3f3f46" stroke-width="2"/>
+        <path d="M31 34 L10 30" stroke="#3f3f46" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1 data-uid="idx_title" data-edit-text="title">戳戳大對決</h1>
+    <div class="sub" data-uid="idx_sub" data-edit-text="subtitle">手繪軍刀擊劍 · 5 分制決戰</div>
     <div class="bar-bg" data-uid="idx_bar"><div id="barFill" class="bar-fill"></div></div>
-    <div id="pctText" class="pct" data-uid="idx_pct">正在準備劍道與計分器... 0%</div>
+    <div id="pctText" class="pct" data-uid="idx_pct">正在畫好劍道與計分板... 0%</div>
     <button id="enterBtn" class="enter-btn" data-uid="idx_enter_btn" data-edit-text="enterBtn" onclick="goLogin()">點擊進入遊戲 →</button>
   </div>
 
@@ -93,7 +127,7 @@
       pct = Math.min(100, pct + Math.floor(12 + Math.random() * 18));
       if (bar) bar.style.width = pct + "%";
       if (txt && !txt.classList.contains("adm-img-replaced")) {
-        txt.textContent = pct < 100 ? `正在準備劍道與計分器... ${pct}%` : "準備完成！";
+        txt.textContent = pct < 100 ? `正在畫好劍道與計分板... ${pct}%` : "畫好啦！準備上劍道！";
       }
       if (pct >= 100) {
         clearInterval(timer);

@@ -1,23 +1,23 @@
 // ============================================================
-// 擊劍場地預設座標與手繪圖片設定（layout.js）
-// 管理員在 game.html 後台儲存後，會優先讀取 Google 試算表「網站設定」裡的最新版！
+// 擊劍場地預設座標與手繪圖片設定（layout.js｜手繪鉛筆速寫風）
+// 預設比例對齊高台劍道、中央立柱記分板與左右雙立燈塔！
 // ============================================================
 const DEFAULT_LAYOUT = {
-  floorY: 485,
-  leftBound: 95,
-  rightBound: 1105,
-  p1StartX: 420,
-  p2StartX: 780,
-  fencerSize: 230,
+  floorY: 445,
+  leftBound: 150,
+  rightBound: 1050,
+  p1StartX: 430,
+  p2StartX: 770,
+  fencerSize: 190,
   bgSrc: "bg.png",
   leftLightSrc: "light_left.png",
   rightLightSrc: "light_right.png",
   arrowSrc: "arrow.png",
   sparkSrc: "spark.png",
-  leftLight:  { x: 375, y: 42, w: 120, h: 68 },
-  rightLight: { x: 705, y: 42, w: 120, h: 68 },
-  leftNum:    { x: 515, y: 36, w: 72,  h: 82 },
-  rightNum:   { x: 613, y: 36, w: 72,  h: 82 },
+  leftLight:  { x: 468, y: 60,  w: 28, h: 108 },
+  rightLight: { x: 704, y: 60,  w: 28, h: 108 },
+  leftNum:    { x: 492, y: 184, w: 86, h: 86  },
+  rightNum:   { x: 622, y: 184, w: 86, h: 86  },
   sprites: {
     p1_idle:   "p1_idle.png",
     p1_attack: "p1_attack.png",
@@ -31,12 +31,12 @@ const DEFAULT_LAYOUT = {
   bladeTip: {
     p1Src: "",
     p2Src: "",
-    w: 72,
-    h: 36,
-    offsetX: 95,
-    offsetY: -125,
-    attackOffsetX: 145,
-    attackOffsetY: -118
+    w: 64,
+    h: 32,
+    offsetX: 96,
+    offsetY: -98,
+    attackOffsetX: 146,
+    attackOffsetY: -98
   },
   digits: {
     "0": "num_0.png",
