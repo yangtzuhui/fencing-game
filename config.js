@@ -12,6 +12,18 @@ function setApiUrl(url) {
   localStorage.setItem("fencing_api_url", String(url || "").trim());
 }
 
+function getDeviceMode() {
+  const saved = localStorage.getItem("fencing_device");
+  if (saved === "phone" || saved === "tablet" || saved === "pc") return saved;
+  return "pc";
+}
+
+function setDeviceMode(mode) {
+  if (mode === "phone" || mode === "tablet" || mode === "pc") {
+    localStorage.setItem("fencing_device", mode);
+  }
+}
+
 function getLoggedUser() {
   try { return JSON.parse(localStorage.getItem("fencing_user") || "null"); }
   catch { return null; }

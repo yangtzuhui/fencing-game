@@ -2,10 +2,10 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>戳戳大對決｜手繪對戰場地（5 分制）</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -15,8 +15,10 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
+      min-height: 100dvh;
       padding: 14px 14px 84px;
       user-select: none;
+      -webkit-user-select: none;
       position: relative;
       background-image:
         radial-gradient(rgba(0,0,0,0.03) 1px, transparent 0),
@@ -29,11 +31,11 @@
       background-size: cover; background-position: center;
       z-index: 0; pointer-events: none;
     }
-    .topbar, .stage-wrap, .editor-bar, .controls-hint { position: relative; z-index: 4; }
+    .topbar, .stage-wrap, .editor-bar, .controls-hint, .touch-pad, .orient-tip { position: relative; z-index: 4; }
     .topbar {
       width: 100%; max-width: 1200px;
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 10px; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
     }
     .meta-pill {
       background: #ffffff; border: 2px solid #3f3f46;
@@ -42,6 +44,19 @@
       box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.16);
     }
     .timer { font-family: monospace; font-size: 18px; font-weight: 900; color: #b45309; }
+    .device-switch {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #ffffff; border: 2px solid #3f3f46;
+      border-radius: 999px; padding: 3px 5px;
+      box-shadow: 2px 2px 0 rgba(63, 63, 70, 0.14);
+    }
+    .dev-mini {
+      padding: 4px 8px; border-radius: 999px; border: 1.5px solid transparent;
+      background: transparent; color: #52525b; font-size: 12px; font-weight: 800;
+      cursor: pointer; box-shadow: none; line-height: 1.2;
+    }
+    .dev-mini:hover { transform: none; background: #f4f4f5; }
+    .dev-mini.active { background: #fef08a; border-color: #27272a; color: #18181b; }
     .stage-wrap {
       position: relative;
       width: 100%; max-width: 1200px;
@@ -61,7 +76,250 @@
       font-size: 16px; font-weight: 800; letter-spacing: 1px;
       pointer-events: none; transition: opacity 0.2s;
       box-shadow: 3px 3px 0 rgba(39, 39, 42, 0.2);
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
+    /* 平板橫式提醒條（只在平板模式且直拿時顯示） */
+    .orient-tip {
+      display: none;
+      width: 100%; max-width: 1200px;
+      margin-bottom: 8px;
+      padding: 7px 14px;
+      border-radius: 12px;
+      background: #fef9c3;
+      border: 2px dashed #ca8a04;
+      color: #854d0e;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+    @media (orientation: portrait) {
+      body.device-tablet .orient-tip { display: block; }
+    }
+
+    /* ============================================================
+       手繪觸控按鍵區（手機直式 / 平板橫式共用結構，各自排版）
+       左邊：左右移動鍵（連點兩下衝刺/急退）
+       右邊：兩個圓形大圈圈（⚔️ 出劍、🛡️ 格擋）
+    ============================================================ */
+    .touch-pad {
+      display: none;
+      width: 100%;
+      max-width: 1200px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body.device-phone .touch-pad,
+    body.device-tablet .touch-pad {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    body.device-phone .controls-hint,
+    body.device-tablet .controls-hint {
+      display: none;
+    }
+
+    .touch-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      touch-action: none;
+    }
+    .touch-left-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .touch-subhint {
+      font-size: 11px;
+      font-weight: 800;
+      color: #71717a;
+      letter-spacing: 0.5px;
+    }
+    .touch-move-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px 14px 22px 16px / 16px 20px 14px 22px;
+      border: 2.5px solid #27272a;
+      background: rgba(255, 255, 255, 0.94);
+      color: #18181b;
+      font-size: 28px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 4px 4px 0 rgba(39, 39, 42, 0.24);
+      touch-action: none;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.06s, background 0.06s;
+    }
+    .touch-move-btn.pressed {
+      transform: translate(2px, 2px);
+      background: #fef08a;
+      box-shadow: 1px 1px 0 rgba(39, 39, 42, 0.24);
+    }
+
+    /* 右側兩個圓形圈圈：出劍 & 格擋 */
+    .touch-right-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      touch-action: none;
+    }
+    .touch-circle-btn {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: 3px solid #27272a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-weight: 900;
+      box-shadow: 4px 4px 0 rgba(39, 39, 42, 0.26);
+      touch-action: none;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.06s, filter 0.06s;
+    }
+    .touch-circle-btn .t-ico { font-size: 26px; line-height: 1; }
+    .touch-circle-btn .t-lbl { font-size: 13px; line-height: 1.1; }
+    .touch-circle-btn.parry-btn {
+      background: rgba(219, 234, 254, 0.94);
+      color: #1e3a8a;
+      border-color: #2563eb;
+      margin-top: 22px;
+    }
+    .touch-circle-btn.attack-btn {
+      background: rgba(254, 226, 226, 0.94);
+      color: #991b1b;
+      border-color: #dc2626;
+      margin-bottom: 18px;
+    }
+    .touch-circle-btn.pressed {
+      transform: translate(2px, 2px) scale(0.95);
+      filter: brightness(0.93);
+      box-shadow: 1px 1px 0 rgba(39, 39, 42, 0.26);
+    }
+
+    /* 📱 手機直式模式（Portrait Handheld Layout） */
+    body.device-phone {
+      padding: 8px 8px 20px;
+      justify-content: flex-start;
+    }
+    body.device-phone .topbar {
+      gap: 6px;
+      margin-bottom: 8px;
+      justify-content: center;
+    }
+    body.device-phone .meta-pill {
+      padding: 5px 12px;
+      gap: 8px;
+      font-size: 12px;
+      width: 100%;
+      justify-content: space-between;
+    }
+    body.device-phone .timer { font-size: 15px; }
+    body.device-phone button, body.device-phone .btn-link {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    body.device-phone .stage-wrap {
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 rgba(63, 63, 70, 0.14);
+    }
+    body.device-phone .banner {
+      bottom: 8px;
+      font-size: 12px;
+      padding: 4px 12px;
+    }
+    body.device-phone .touch-pad {
+      margin-top: 14px;
+      padding: 18px 14px 16px;
+      background: #fffdf9;
+      border: 2.5px solid #3f3f46;
+      border-radius: 22px 16px 24px 18px / 16px 22px 18px 20px;
+      box-shadow: 5px 5px 0 rgba(63, 63, 70, 0.16);
+      flex: 1;
+      min-height: 170px;
+      max-height: 250px;
+    }
+    body.device-phone .touch-move-btn {
+      width: 68px;
+      height: 68px;
+      font-size: 26px;
+    }
+    body.device-phone .touch-group { gap: 10px; }
+    body.device-phone .touch-right-group { gap: 12px; }
+    body.device-phone .touch-circle-btn {
+      width: 78px;
+      height: 78px;
+    }
+    body.device-phone .touch-circle-btn .t-ico { font-size: 23px; }
+    body.device-phone .touch-circle-btn .t-lbl { font-size: 12px; }
+
+    /* 📟 平板橫式模式（Landscape Floating Corner Controls） */
+    body.device-tablet {
+      padding: 8px 14px 120px;
+    }
+    body.device-tablet .topbar {
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    body.device-tablet .meta-pill {
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+    body.device-tablet .stage-wrap {
+      max-width: 1120px;
+    }
+    body.device-tablet .touch-pad {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      max-width: none;
+      padding: 0 26px;
+      pointer-events: none;
+      z-index: 15;
+    }
+    body.device-tablet .touch-left-wrap,
+    body.device-tablet .touch-right-group {
+      pointer-events: auto;
+    }
+    body.device-tablet .touch-move-btn {
+      width: 82px;
+      height: 82px;
+      background: rgba(255, 253, 249, 0.86);
+      backdrop-filter: blur(2px);
+    }
+    body.device-tablet .touch-circle-btn {
+      width: 92px;
+      height: 92px;
+      backdrop-filter: blur(2px);
+    }
+    body.device-tablet .touch-circle-btn.parry-btn {
+      background: rgba(219, 234, 254, 0.86);
+    }
+    body.device-tablet .touch-circle-btn.attack-btn {
+      background: rgba(254, 226, 226, 0.86);
+    }
+    body.device-tablet .touch-subhint {
+      background: rgba(255, 253, 249, 0.85);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #d4d4d8;
+    }
+
+    /* 場地後台布置列 */
     .editor-bar {
       width: 100%; max-width: 1200px;
       background: #fffdf9; border: 2.5px solid #d97706; border-radius: 14px;
@@ -140,7 +398,7 @@
     .hidden { display: none !important; }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(24, 24, 27, 0.45);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 30;
       backdrop-filter: blur(2px);
     }
     .modal-bg.show { display: flex; }
@@ -173,15 +431,44 @@
       <span id="timerDisplay" class="timer" data-uid="game_timer">00.0s</span>
       <strong id="p2Label" data-uid="game_p2_label" style="color:#dc2626;">電腦 AI（綠燈）</strong>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button id="editToggleBtn" class="btn-gold hidden" onclick="toggleEditor()">🛠️ 場地後台布置（管理員）</button>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+      <div class="device-switch" data-uid="game_device_switch" title="切換裝置模式">
+        <button type="button" class="dev-mini" data-dev="phone" onclick="applyDeviceMode('phone')" title="手機（直式觸控）">📱</button>
+        <button type="button" class="dev-mini" data-dev="tablet" onclick="applyDeviceMode('tablet')" title="平板（橫式觸控）">📟</button>
+        <button type="button" class="dev-mini" data-dev="pc" onclick="applyDeviceMode('pc')" title="電腦（鍵盤）">💻</button>
+      </div>
+      <button id="editToggleBtn" class="btn-gold hidden" onclick="toggleEditor()">🛠️ 場地後台布置</button>
       <button id="restartBtn" data-uid="game_restart_btn" onclick="requestResetMatch()">🔄 重新開局</button>
     </div>
   </div>
 
+  <div class="orient-tip">🔄 目前是平板橫式模式，建議把裝置橫過來玩，畫面更寬、按鍵更好按喔！</div>
+
   <div class="stage-wrap">
     <canvas id="gameCanvas" width="1200" height="600"></canvas>
     <div id="banner" class="banner" data-uid="game_banner">預備...</div>
+  </div>
+
+  <!-- 手機（直式）與平板（橫式）觸控按鍵：左邊左右移動、右邊兩個圈圈（出劍、格擋） -->
+  <div id="touchPad" class="touch-pad" data-uid="touch_pad">
+    <div class="touch-left-wrap">
+      <div class="touch-group">
+        <button id="btnTouchLeft" type="button" class="touch-move-btn" data-uid="touch_left" aria-label="向左移動">◀</button>
+        <button id="btnTouchRight" type="button" class="touch-move-btn" data-uid="touch_right" aria-label="向右移動">▶</button>
+      </div>
+      <div class="touch-subhint">連點兩下衝刺 / 急退</div>
+    </div>
+
+    <div class="touch-right-group">
+      <button id="btnTouchParry" type="button" class="touch-circle-btn parry-btn" data-uid="touch_parry" aria-label="格擋">
+        <span class="t-ico">🛡️</span>
+        <span class="t-lbl">格擋</span>
+      </button>
+      <button id="btnTouchAttack" type="button" class="touch-circle-btn attack-btn" data-uid="touch_attack" aria-label="出劍">
+        <span class="t-ico">⚔️</span>
+        <span class="t-lbl">出劍</span>
+      </button>
+    </div>
   </div>
 
   <!-- 場地後台布置控制列（僅管理員可開） -->
@@ -358,6 +645,17 @@
   <script src="layout.js"></script>
   <script src="admin_editor.js"></script>
   <script>
+    // 裝置模式套用（手機直式 / 平板橫式 / 電腦鍵盤）
+    function applyDeviceMode(mode) {
+      const m = setDeviceMode(mode);
+      document.body.classList.remove("device-phone", "device-tablet", "device-pc");
+      document.body.classList.add("device-" + m);
+      document.querySelectorAll(".dev-mini").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.dev === m);
+      });
+    }
+    applyDeviceMode(getDeviceMode());
+
     const savedCfg = (() => {
       try { return JSON.parse(localStorage.getItem("fencing_match_config") || "null"); }
       catch { return null; }
@@ -485,7 +783,6 @@
       ctx.strokeStyle = color;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      // 畫兩筆輕微錯開的鉛筆線，呈現真實手繪鉛筆筆觸
       for (let pass = 0; pass < 2; pass++) {
         ctx.lineWidth = pass === 0 ? width : width * 0.6;
         ctx.globalAlpha *= (pass === 0 ? 0.92 : 0.42);
@@ -528,7 +825,6 @@
       ctx.restore();
     }
 
-    // 色鉛筆斜線塗色效果（用於亮燈塔與角色頭帶）
     function sketchScribbleFill(x, y, w, h, color, seed = 50, step = 6) {
       ctx.save();
       ctx.beginPath();
@@ -644,9 +940,14 @@
         peer.on("error", err => { desc.textContent = "❌ 找不到房間或連線失敗：" + err.type; });
       }
     }
+
+    // 觸控移動狀態（與鍵盤共用，支援多點觸控與線上對戰）
+    let touchMoveLeft = false;
+    let touchMoveRight = false;
+
     function sendGuestInput(extra = {}) {
       if (!isGuest || !peerConn || !peerConn.open) return;
-      const moveDir = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
+      const moveDir = ((keys.KeyD || keys.ArrowRight || touchMoveRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft || touchMoveLeft) ? 1 : 0);
       peerConn.send({ type: "input", moveDir, ...extra });
     }
     function applyHostState(st) {
@@ -663,8 +964,8 @@
       if (st.matchEnded && !matchEnded) { matchEnded = true; setTimeout(showEndModal, 600); }
     }
 
-    // 鍵盤控制
-    const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 260;
+    // 鍵盤與觸控控制
+    const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 280;
     function triggerDash(p, dir) {
       if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state === "stunned" || p.state === "startup" || p.state === "active") return;
       p.dashDir = dir; p.dashTimer = 0.16; sfxDash(); lastSfxToSend = "dash";
@@ -679,6 +980,86 @@
       if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state !== "idle") return;
       p.state = "parry"; p.stateTimer = 0.35;
     }
+
+    // 綁定手機＆平板觸控按鍵（Pointer Events 完整支援多點觸控與雙擊衝刺）
+    function bindTouchControls() {
+      const btnL = document.getElementById("btnTouchLeft");
+      const btnR = document.getElementById("btnTouchRight");
+      const btnAtk = document.getElementById("btnTouchAttack");
+      const btnPry = document.getElementById("btnTouchParry");
+      const leftPointers = new Set();
+      const rightPointers = new Set();
+
+      function syncTouchMove() {
+        touchMoveLeft = leftPointers.size > 0;
+        touchMoveRight = rightPointers.size > 0;
+        btnL.classList.toggle("pressed", touchMoveLeft);
+        btnR.classList.toggle("pressed", touchMoveRight);
+      }
+
+      function bindMoveBtn(btn, dir, ptrSet, tapKey) {
+        btn.addEventListener("pointerdown", e => {
+          if (editorMode || window.__ADMIN_PAUSED__) return;
+          e.preventDefault();
+          try { btn.setPointerCapture(e.pointerId); } catch {}
+          ptrSet.add(e.pointerId);
+          syncTouchMove();
+          const now = performance.now();
+          const isDouble = (now - (lastTap[tapKey] || 0)) < DOUBLE_TAP_MS;
+          lastTap[tapKey] = now;
+          if (isGuest) {
+            sendGuestInput(isDouble ? { dashDir: dir } : {});
+          } else if (isDouble) {
+            triggerDash(p1, dir);
+          }
+        });
+        const release = e => {
+          if (!ptrSet.has(e.pointerId)) return;
+          ptrSet.delete(e.pointerId);
+          syncTouchMove();
+          if (isGuest) sendGuestInput();
+        };
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("lostpointercapture", release);
+      }
+
+      function bindActionBtn(btn, onTrigger) {
+        btn.addEventListener("pointerdown", e => {
+          if (editorMode || window.__ADMIN_PAUSED__) return;
+          e.preventDefault();
+          btn.classList.add("pressed");
+          onTrigger();
+        });
+        const up = () => btn.classList.remove("pressed");
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointercancel", up);
+        btn.addEventListener("pointerleave", up);
+      }
+
+      bindMoveBtn(btnL, -1, leftPointers, "tL");
+      bindMoveBtn(btnR, 1, rightPointers, "tR");
+      bindActionBtn(btnAtk, () => {
+        if (isGuest) sendGuestInput({ attack: true });
+        else triggerAttack(p1);
+      });
+      bindActionBtn(btnPry, () => {
+        if (isGuest) sendGuestInput({ parry: true });
+        else triggerParry(p1);
+      });
+
+      const clearAllTouch = () => {
+        leftPointers.clear();
+        rightPointers.clear();
+        syncTouchMove();
+        btnAtk.classList.remove("pressed");
+        btnPry.classList.remove("pressed");
+      };
+      window.addEventListener("blur", clearAllTouch);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) clearAllTouch(); });
+    }
+    bindTouchControls();
+
     window.addEventListener("keydown", e => {
       if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
       if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
@@ -787,7 +1168,6 @@
         ctx.drawImage(ASSETS.bg, 0, 0, W, H);
         return;
       }
-      // 1. 純白畫紙底色
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, W, H);
 
@@ -798,7 +1178,6 @@
       const topFrontY = fy + 38;
       const bottomY = fy + 82;
 
-      // 2. 高台劍道淡灰鉛筆陰影底面
       ctx.save();
       ctx.fillStyle = "rgba(0, 0, 0, 0.025)";
       ctx.beginPath();
@@ -810,45 +1189,37 @@
       ctx.fill();
       ctx.restore();
 
-      // 3. 中央記分板立柱（從劍道後方立起）
       const pillarX1 = W / 2 - 28, pillarX2 = W / 2 + 28;
       const boxX = 468, boxY = 168, boxW = 264, boxH = 118;
       sketchLine(pillarX1, topBackY, pillarX1, boxY + boxH, 101);
       sketchLine(pillarX2, topBackY, pillarX2, boxY + boxH, 102);
 
-      // 4. 中央長方形記分板外框
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(boxX, boxY, boxW, boxH);
       sketchRect(boxX, boxY, boxW, boxH, 110, "#3f3f46", 2.6);
 
-      // 5. 高台劍道主體（上平面＋前面立面）
       sketchLine(lb + 22, topBackY, rb - 22, topBackY, 201);
       sketchLine(lb, topFrontY, rb, topFrontY, 202);
       sketchLine(lb, bottomY, rb, bottomY, 203);
-      // 左斜坡與右斜坡（還原手繪草圖左右兩側的階梯斜坡！）
       const rampL = Math.max(36, lb - 95);
       const rampR = Math.min(W - 36, rb + 95);
-      // 左斜坡
       sketchLine(lb + 22, topBackY, lb, topFrontY, 210);
       sketchLine(lb, topFrontY, lb, bottomY, 211);
       sketchLine(lb + 22, topBackY, rampL, bottomY + 14, 212);
       sketchLine(lb, topFrontY, rampL, bottomY + 14, 213);
       sketchLine(lb, bottomY, rampL, bottomY + 14, 214);
-      // 右斜坡
       sketchLine(rb - 22, topBackY, rb, topFrontY, 220);
       sketchLine(rb, topFrontY, rb, bottomY, 221);
       sketchLine(rb - 22, topBackY, rampR, bottomY + 14, 222);
       sketchLine(rb, topFrontY, rampR, bottomY + 14, 223);
       sketchLine(rb, bottomY, rampR, bottomY + 14, 224);
 
-      // 6. 劍道三段分隔線與中線
       const seg1 = lb + (rb - lb) * 0.30;
       const seg2 = lb + (rb - lb) * 0.70;
       sketchLine(seg1 + 12, topBackY, seg1, topFrontY, 230);
       sketchLine(seg1, topFrontY, seg1, bottomY, 231);
       sketchLine(seg2 - 12, topBackY, seg2, topFrontY, 232);
       sketchLine(seg2, topFrontY, seg2, bottomY, 233);
-      // 正中央短中線
       sketchLine(W / 2 + 4, topBackY + 4, W / 2 - 4, topFrontY - 4, 235, "#52525b", 2.0);
     }
 
@@ -856,7 +1227,6 @@
       const showL = editorMode || lightLeftOn, showR = editorMode || lightRightOn;
       const ll = LAYOUT.leftLight, rl = LAYOUT.rightLight;
 
-      // 左紅燈塔（草圖上方左側直立燈塔）
       if (ASSETS.light_left?.ready && showL) {
         ctx.drawImage(ASSETS.light_left, ll.x, ll.y, ll.w, ll.h);
       } else if (!ASSETS.bg?.ready) {
@@ -876,7 +1246,6 @@
         sketchLine(ll.x, ll.y + ll.h * 0.48, ll.x + ll.w, ll.y + ll.h * 0.48, 315, "#52525b", 1.8);
       }
 
-      // 右綠燈塔（草圖上方右側直立燈塔）
       if (ASSETS.light_right?.ready && showR) {
         ctx.drawImage(ASSETS.light_right, rl.x, rl.y, rl.w, rl.h);
       } else if (!ASSETS.bg?.ready) {
@@ -896,7 +1265,6 @@
         sketchLine(rl.x, rl.y + rl.h * 0.48, rl.x + rl.w, rl.y + rl.h * 0.48, 335, "#52525b", 1.8);
       }
 
-      // 記分板數字（0～5）
       const dL = (editorMode && activeEditorTab === "digits") ? editorPreviewDigit : scores.p1;
       const dR = (editorMode && activeEditorTab === "digits") ? editorPreviewDigit : scores.p2;
       drawScoreDigit(dL, LAYOUT.leftNum, "#dc2626");
@@ -984,14 +1352,12 @@
       }
     }
 
-    // 繪製手繪鉛筆頭帶火柴劍客（1P 藍頭帶、2P 紅頭帶，完美還原草圖！）
     function drawFencer(p, xPos, alpha = 1) {
       ctx.save();
       ctx.globalAlpha = alpha;
       const fy = LAYOUT.floorY;
       const pose = getEffectivePose(p);
 
-      // 攻擊權手繪箭頭
       if (alpha === 1 && (rightOfWay === p.id || (editorMode && activeEditorTab === "bladeTip" && p.id === "p1"))) {
         if (ASSETS.arrow?.ready) {
           ctx.drawImage(ASSETS.arrow, xPos - 35, fy - LAYOUT.fencerSize - 42, 70, 70);
@@ -1028,7 +1394,6 @@
       const lean = (effectiveState === "active" || pose === "dash" || p.dashTimer > 0) ? f * 16 : (effectiveState === "stunned" ? -f * 16 : 0);
       const lunge = effectiveState === "active" ? 28 : 0;
 
-      // 1. 圓弧弓步雙腿（還原草圖裡超可愛的拱形雙腿！）
       ctx.save();
       ctx.strokeStyle = "#3f3f46";
       ctx.lineWidth = 2.8;
@@ -1045,12 +1410,10 @@
       ctx.stroke();
       ctx.restore();
 
-      // 2. 身體直線
       const hipY = -26;
       const shoulderY = -98;
       sketchLine(lean * 0.15, hipY, lean * 0.45, shoulderY, seedBase + 1, "#3f3f46", 2.8);
 
-      // 3. 圓圓的頭＋色鉛筆塗色頭帶
       const headX = lean * 0.55;
       const headY = -126;
       const headR = 27;
@@ -1058,7 +1421,6 @@
       ctx.beginPath();
       ctx.arc(headX, headY, headR, 0, Math.PI * 2);
       ctx.fill();
-      // 色鉛筆頭帶（微彎橫跨額頭，用斜線筆觸填色）
       ctx.save();
       ctx.strokeStyle = bandColor;
       ctx.lineWidth = 9;
@@ -1068,7 +1430,6 @@
       ctx.moveTo(headX - headR + 2, headY - 8);
       ctx.quadraticCurveTo(headX, headY - 3, headX + headR - 2, headY - 8);
       ctx.stroke();
-      // 加上色鉛筆斜線筆觸感
       ctx.lineWidth = 2.2;
       ctx.globalAlpha *= 0.9;
       for (let bx = -headR + 5; bx <= headR - 5; bx += 4.5) {
@@ -1080,10 +1441,8 @@
       ctx.restore();
       sketchCircle(headX, headY, headR, seedBase + 10, "#3f3f46", 2.6);
 
-      // 4. 後方平衡手
       sketchLine(lean * 0.4, shoulderY + 18, -f * 28 + lean * 0.2, shoulderY + 32, seedBase + 20, "#3f3f46", 2.5);
 
-      // 5. 持劍手＋圓形護手 (o) ＋軍刀劍身
       let handX = f * 38 + lean * 0.5, handY = shoulderY + 14;
       let tipX = f * 108 + lean * 0.5, tipY = shoulderY + 2;
       if (effectiveState === "active") {
@@ -1100,15 +1459,11 @@
         tipX = f * 72; tipY = shoulderY + 56;
       }
 
-      // 手臂
       sketchLine(lean * 0.4, shoulderY + 16, handX, handY, seedBase + 25, "#3f3f46", 2.5);
-      // 圓形護手（還原草圖上小小的圓圈！）
       sketchCircle(handX + f * 5, handY, 6.5, seedBase + 30, "#3f3f46", 2.2);
-      // 軍刀劍身
       const bladeColor = effectiveState === "parry" ? "#0284c7" : "#3f3f46";
       sketchLine(handX + f * 11, handY - 1, tipX, tipY, seedBase + 35, bladeColor, effectiveState === "parry" ? 3.2 : 2.3);
 
-      // 衝刺時加兩條可愛的鉛筆速度線
       if (pose === "dash" || p.dashTimer > 0) {
         sketchLine(-f * 45, -110, -f * 78, -110, seedBase + 41, "#71717a", 1.8);
         sketchLine(-f * 42, -80, -f * 70, -80, seedBase + 42, "#71717a", 1.8);
@@ -1235,7 +1590,7 @@
       if (!isAdminUser()) { alert("只有管理員帳號才能開啟後台布置模式！"); return; }
       editorMode = !editorMode;
       document.getElementById("editorBar").classList.toggle("show", editorMode);
-      document.getElementById("editToggleBtn").textContent = editorMode ? "✅ 結束布置（回到遊戲）" : "🛠️ 場地後台布置（管理員）";
+      document.getElementById("editToggleBtn").textContent = editorMode ? "✅ 結束布置（回到遊戲）" : "🛠️ 場地後台布置";
       canvas.style.cursor = editorMode ? "grab" : "default";
       if (editorMode) { p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX; syncAllEditorInputs(); setBanner("🛠️ 場地布置模式：拖曳線條方框，或切換下方分頁更換手繪圖"); }
       else resetRound("預備...");
@@ -1330,8 +1685,10 @@
         } else if (phase === "playing") {
           matchElapsed += dt;
           document.getElementById("timerDisplay").textContent = matchElapsed.toFixed(1) + "s";
-          const p1Dir = CFG.mode === "2p" ? ((keys.KeyD?1:0)-(keys.KeyA?1:0)) : (((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0));
-          const p2Dir = CFG.mode === "2p" ? ((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)) : (isHost ? remoteMoveDir : updateAI(dt));
+          const p1Dir = CFG.mode === "2p"
+            ? (((keys.KeyD || touchMoveRight) ? 1 : 0) - ((keys.KeyA || touchMoveLeft) ? 1 : 0))
+            : (((keys.KeyD || keys.ArrowRight || touchMoveRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft || touchMoveLeft) ? 1 : 0));
+          const p2Dir = CFG.mode === "2p" ? ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) : (isHost ? remoteMoveDir : updateAI(dt));
           updatePlayer(p1, p1Dir, dt); updatePlayer(p2, p2Dir, dt); checkCombat();
         } else if (phase === "roundOver") {
           phaseTimer -= dt; if (phaseTimer <= 0) resetRound("預備...");

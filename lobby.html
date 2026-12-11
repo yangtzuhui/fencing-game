@@ -22,7 +22,7 @@
       background: #fdfcf8;
       color: var(--text);
       min-height: 100vh;
-      padding: 20px 16px 80px;
+      padding: 18px 14px 80px;
       position: relative;
       background-image:
         radial-gradient(rgba(0,0,0,0.035) 1px, transparent 0),
@@ -45,38 +45,49 @@
     .container { position: relative; z-index: 4; max-width: 1060px; margin: 0 auto; }
     header {
       display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
     }
-    h1 { margin: 0; font-size: 28px; color: #18181b; }
+    h1 { margin: 0; font-size: 26px; color: #18181b; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .device-switch {
+      display: inline-flex; gap: 4px; background: var(--card);
+      border: 2px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: 2px 2px 0 rgba(63, 63, 70, 0.14);
+    }
+    .dev-pill {
+      padding: 4px 10px; border-radius: 999px; border: none; background: transparent;
+      color: #52525b; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: none;
+    }
+    .dev-pill.active { background: #fef08a; color: #18181b; border: 1.5px solid #27272a; }
     .user-badge {
-      display: flex; align-items: center; gap: 10px;
+      display: flex; align-items: center; gap: 8px;
       background: var(--card); border: 2px solid var(--border);
-      padding: 8px 14px; border-radius: 999px; font-size: 14px;
+      padding: 7px 12px; border-radius: 999px; font-size: 13px;
       box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.14);
     }
     .admin-tag {
       background: #fef08a; color: #18181b; border: 1.5px solid #27272a;
       font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
     }
-    .nav-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .nav-tab {
-      padding: 11px 20px;
+      padding: 10px 16px;
       border-radius: 16px 12px 18px 10px / 12px 16px 10px 14px;
       border: 2px solid var(--border);
-      background: var(--card); color: var(--muted); font-weight: 800; cursor: pointer;
+      background: var(--card); color: var(--muted); font-weight: 800; font-size: 14px; cursor: pointer;
       box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.14);
     }
     .nav-tab.active { background: var(--gold); color: #18181b; border-color: #18181b; box-shadow: 3px 3px 0 #18181b; }
     .card {
       background: var(--card); border: 2.5px solid var(--border);
       border-radius: 22px 16px 24px 14px / 16px 22px 14px 20px;
-      padding: 22px; margin-bottom: 18px;
+      padding: 20px; margin-bottom: 18px;
       box-shadow: 5px 5px 0 rgba(63, 63, 70, 0.14);
     }
-    .card h2 { margin: 0 0 14px; font-size: 19px; color: #18181b; }
-    .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card h2 { margin: 0 0 14px; font-size: 18px; color: #18181b; }
+    .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .mode-card {
-      padding: 18px;
+      padding: 16px;
       border-radius: 18px 12px 20px 14px / 12px 18px 14px 16px;
       border: 2px solid #71717a;
       background: #fffdf9; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s;
@@ -86,10 +97,10 @@
       border: 2.5px solid #ef4444; background: #fef2f2;
       box-shadow: 4px 4px 0 rgba(239, 68, 68, 0.28);
     }
-    .mode-card h3 { margin: 0 0 6px; font-size: 17px; color: #18181b; }
+    .mode-card h3 { margin: 0 0 6px; font-size: 16px; color: #18181b; }
     .mode-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
     .online-box {
-      padding: 16px; border-radius: 14px; background: #eff6ff;
+      padding: 14px; border-radius: 14px; background: #eff6ff;
       border: 2px dashed #2563eb; margin-bottom: 14px;
     }
     label { display: block; font-size: 13px; color: #3f3f46; font-weight: 700; margin-bottom: 6px; }
@@ -143,10 +154,17 @@
   <div class="container">
     <header data-uid="lobby_header" data-edit-pos="headerBar">
       <h1 data-uid="lobby_title" data-edit-text="mainTitle">⚔️ 戳戳大對決｜主選單</h1>
-      <div class="user-badge" data-uid="lobby_user_badge">
-        <span id="userLabel" data-uid="lobby_user_label">訪客模式</span>
-        <span id="adminBadge" class="admin-tag hidden" data-uid="lobby_admin_badge">👑 管理員</span>
-        <button class="btn-outline" data-uid="lobby_switch_btn" style="padding:5px 10px; font-size:12px;" onclick="switchAccount()">切換帳號</button>
+      <div class="header-right">
+        <div class="device-switch" data-uid="lobby_dev_switch" title="隨時切換裝置介面">
+          <button id="swPhone" class="dev-pill" onclick="changeDevice('phone')">📱 手機</button>
+          <button id="swTablet" class="dev-pill" onclick="changeDevice('tablet')">📟 平板</button>
+          <button id="swPc" class="dev-pill" onclick="changeDevice('pc')">💻 電腦</button>
+        </div>
+        <div class="user-badge" data-uid="lobby_user_badge">
+          <span id="userLabel" data-uid="lobby_user_label">訪客模式</span>
+          <span id="adminBadge" class="admin-tag hidden" data-uid="lobby_admin_badge">👑 管理員</span>
+          <button class="btn-outline" data-uid="lobby_switch_btn" style="padding:5px 10px; font-size:12px;" onclick="switchAccount()">切換帳號</button>
+        </div>
       </div>
     </header>
 
@@ -170,7 +188,7 @@
         </div>
         <div id="modeOnline" class="mode-card" data-uid="lobby_mode_online" onclick="selectMode('online')">
           <h3 data-uid="lobby_mode_online_t" data-edit-text="modeOnlineTitle">🌐 3. 線上開房間對打</h3>
-          <p data-uid="lobby_mode_online_d" data-edit-text="modeOnlineDesc">產生 4 位數房間代碼，兩台電腦輸入代碼即可即時連線同遊！</p>
+          <p data-uid="lobby_mode_online_d" data-edit-text="modeOnlineDesc">產生 4 位數房間代碼，手機、平板、電腦都能跨裝置連線同遊！</p>
         </div>
       </div>
 
@@ -206,7 +224,7 @@
         <div id="onlineErr" class="status" style="color:#dc2626;"></div>
       </div>
 
-      <div data-uid="lobby_controls_tip" style="margin-top:16px; color:#52525b; font-size:13px; line-height:1.9;">
+      <div id="controlsTipBox" data-uid="lobby_controls_tip" style="margin-top:16px; color:#52525b; font-size:13px; line-height:1.9;">
         <strong>操作速覽：</strong>
         1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜
         2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。
@@ -275,7 +293,30 @@
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
     }
 
+    function syncDeviceSwitchUI() {
+      const dev = getDeviceMode();
+      document.getElementById("swPhone").classList.toggle("active", dev === "phone");
+      document.getElementById("swTablet").classList.toggle("active", dev === "tablet");
+      document.getElementById("swPc").classList.toggle("active", dev === "pc");
+      const tip = document.getElementById("controlsTipBox");
+      if (tip && !tip.classList.contains("adm-img-replaced")) {
+        if (dev === "phone") {
+          tip.innerHTML = '<strong>📱 手機直式觸控操作：</strong> 左邊 ◀ / ▶ 移動（連點兩下衝刺／急退），右邊兩個圈圈分別為 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
+        } else if (dev === "tablet") {
+          tip.innerHTML = '<strong>📟 平板橫式觸控操作：</strong> 建議橫放平板遊玩！左下角 ◀ / ▶ 移動（連點兩下衝刺），右下角兩個圈圈為 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
+        } else {
+          tip.innerHTML = '<strong>💻 電腦鍵盤操作：</strong> 1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜ 2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。';
+        }
+      }
+    }
+
+    function changeDevice(mode) {
+      setDeviceMode(mode);
+      syncDeviceSwitchUI();
+    }
+
     async function init() {
+      syncDeviceSwitchUI();
       const user = await refreshUserRole();
       if (user) {
         document.getElementById("userLabel").textContent = `👤 ${user.nickname} (@${user.username})`;
