@@ -160,6 +160,15 @@
     .diff-btn.active[data-diff="easy"] { background: #dcfce7; border-color: #16a34a; color: #14532d; box-shadow: 3px 3px 0 rgba(22, 163, 74, 0.25); }
     .diff-btn.active[data-diff="normal"] { background: #fef08a; border-color: #ca8a04; color: #713f12; box-shadow: 3px 3px 0 rgba(202, 138, 4, 0.25); }
     .diff-btn.active[data-diff="hard"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; box-shadow: 3px 3px 0 rgba(220, 38, 38, 0.25); }
+    .lb-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .lb-tab {
+      padding: 6px 14px; border-radius: 999px; border: 2px solid #52525b;
+      background: #ffffff; color: #3f3f46; font-size: 13px; font-weight: 800;
+      cursor: pointer; box-shadow: 2px 2px 0 rgba(63, 63, 70, 0.14);
+    }
+    .lb-tab.active[data-lbdiff="easy"] { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .lb-tab.active[data-lbdiff="normal"] { background: #fef08a; border-color: #ca8a04; color: #713f12; }
+    .lb-tab.active[data-lbdiff="hard"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
     .status { font-size: 13px; min-height: 20px; margin: 6px 0; font-weight: 700; }
     .hidden { display: none; }
   </style>
@@ -284,7 +293,12 @@
       <div class="card" data-uid="lobby_lb_card">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
           <h2 style="margin:0;" data-uid="lobby_lb_heading" data-edit-text="lbHeading">⚡ 最快打敗電腦排行榜（5 分制）</h2>
-          <button class="btn-gold" data-uid="lobby_lb_refresh" onclick="loadLeaderboard()">🔄 重新整理</button>
+          <button class="btn-gold" data-uid="lobby_lb_refresh" onclick="loadLeaderboard(true)">🔄 重新整理</button>
+        </div>
+        <div class="lb-tabs" data-uid="lobby_lb_tabs">
+          <button type="button" class="lb-tab" data-lbdiff="easy" data-uid="lobby_lb_easy" onclick="switchLbDiff('easy')">🌱 簡單榜</button>
+          <button type="button" class="lb-tab active" data-lbdiff="normal" data-uid="lobby_lb_normal" onclick="switchLbDiff('normal')">⚔️ 普通榜</button>
+          <button type="button" class="lb-tab" data-lbdiff="hard" data-uid="lobby_lb_hard" onclick="switchLbDiff('hard')">🔥 魔王榜</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -498,17 +512,38 @@
       loadFriends();
     }
 
-    async function loadLeaderboard() {
+    let selectedLbDiff = "normal";
+    let cachedLbRecords = null;
+
+    function detectRecordDifficulty(r) {
+      const opp = String(r.opponent || "");
+      if (opp.includes("簡單")) return "easy";
+      if (opp.includes("魔王")) return "hard";
+      return "normal"; // 包含「電腦 AI（普通）」以及舊版未分難度的「電腦 AI」
+    }
+
+    function switchLbDiff(diff) {
+      selectedLbDiff = (diff === "easy" || diff === "hard") ? diff : "normal";
+      document.querySelectorAll(".lb-tab").forEach(b => b.classList.toggle("active", b.dataset.lbdiff === selectedLbDiff));
+      if (cachedLbRecords) renderLeaderboard();
+      else loadLeaderboard();
+    }
+
+    function renderLeaderboard() {
       const body = document.getElementById("lbBody");
-      body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">讀取中...</td></tr>';
-      const res = await apiGet({ action: "getLeaderboard", mode: "5分制" });
-      if (!res.ok) { body.innerHTML = `<tr><td colspan="5" style="color:#dc2626;">${escapeHtml(res.message)}</td></tr>`; return; }
-      if (!res.leaderboard || res.leaderboard.length === 0) {
-        body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">尚無打贏電腦的紀錄，快去搶下第一名！</td></tr>';
+      const diffLabels = { easy: "簡單", normal: "普通", hard: "魔王" };
+      const list = (cachedLbRecords || [])
+        .filter(r => String(r.mode || "").includes("電腦") && r.result === "勝" && Number(r.durationSec) > 0)
+        .filter(r => detectRecordDifficulty(r) === selectedLbDiff)
+        .sort((a, b) => Number(a.durationSec) - Number(b.durationSec))
+        .slice(0, 10);
+
+      if (list.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">「${diffLabels[selectedLbDiff]}」難度尚無打贏電腦的紀錄，快去搶下第一名！</td></tr>`;
         return;
       }
       const medals = ["🥇", "🥈", "🥉"];
-      body.innerHTML = res.leaderboard.map((r, i) => `
+      body.innerHTML = list.map((r, i) => `
         <tr>
           <td><strong>${medals[i] || ("#" + (i + 1))}</strong></td>
           <td><strong>${escapeHtml(r.player)}</strong></td>
@@ -517,6 +552,16 @@
           <td style="color:var(--muted); font-size:12px;">${escapeHtml(r.createdAt)}</td>
         </tr>
       `).join("");
+    }
+
+    async function loadLeaderboard(forceRefresh = false) {
+      const body = document.getElementById("lbBody");
+      if (!forceRefresh && cachedLbRecords) { renderLeaderboard(); return; }
+      body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">讀取中...</td></tr>';
+      const res = await apiGet({ action: "getRecords", player: "" });
+      if (!res.ok) { body.innerHTML = `<tr><td colspan="5" style="color:#dc2626;">${escapeHtml(res.message)}</td></tr>`; return; }
+      cachedLbRecords = res.records || [];
+      renderLeaderboard();
     }
 
     async function loadRecords() {
@@ -557,14 +602,14 @@
       if (n === null) return;
       const res = await apiPost({ action: "updateRecord", id, player: p.trim(), note: n.trim() });
       document.getElementById("crudStatus").textContent = res.ok ? "✅ " + res.message : "❌ " + res.message;
-      loadRecords(); loadLeaderboard();
+      loadRecords(); loadLeaderboard(true);
     }
 
     async function deleteRecord(id) {
       if (!confirm("確定刪除這筆紀錄嗎？")) return;
       const res = await apiPost({ action: "deleteRecord", id });
       document.getElementById("crudStatus").textContent = res.ok ? "✅ " + res.message : "❌ " + res.message;
-      loadRecords(); loadLeaderboard();
+      loadRecords(); loadLeaderboard(true);
     }
 
     function clearSearch() {
