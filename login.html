@@ -216,13 +216,23 @@
       );
       if (res.ok) {
         setLoggedUser(res.user);
+        const guestTutDone = localStorage.getItem("fencing_tut_done___local_guest__") === "1";
+        const guestIdsPre = (typeof getLocalTitles === "function") ? getLocalTitles("__local_guest__") : [];
+        const hasGuestHistory = guestTutDone || guestIdsPre.length > 0;
         if (res.user && res.user.username) {
-          if (mode === "register") localStorage.setItem("fencing_new_acct_" + res.user.username, "1");
-          else localStorage.removeItem("fencing_new_acct_" + res.user.username);
+          if (guestTutDone) {
+            localStorage.setItem("fencing_tut_done_" + res.user.username, "1");
+          }
+          // 僅有「全新註冊且沒有從訪客模式繼承」的帳號才標記為新帳號高亮；老帳號或訪客繼承帳號皆可直接「不再顯示」
+          if (mode === "register" && !hasGuestHistory) {
+            localStorage.setItem("fencing_new_acct_" + res.user.username, "1");
+          } else {
+            localStorage.removeItem("fencing_new_acct_" + res.user.username);
+          }
         }
         let inheritMsg = "";
         if (typeof getLocalTitles === "function") {
-          const guestIds = getLocalTitles("__local_guest__");
+          const guestIds = guestIdsPre;
           if (guestIds.length > 0) {
             const titleObjs = guestIds.map(id => TITLE_BY_ID[id]).filter(Boolean);
             if (res.user.username) saveLocalTitles(res.user.username, titleObjs);
