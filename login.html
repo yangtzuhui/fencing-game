@@ -216,6 +216,10 @@
       );
       if (res.ok) {
         setLoggedUser(res.user);
+        if (res.user && res.user.username) {
+          if (mode === "register") localStorage.setItem("fencing_new_acct_" + res.user.username, "1");
+          else localStorage.removeItem("fencing_new_acct_" + res.user.username);
+        }
         let inheritMsg = "";
         if (typeof getLocalTitles === "function") {
           const guestIds = getLocalTitles("__local_guest__");

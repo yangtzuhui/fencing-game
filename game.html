@@ -1219,6 +1219,12 @@
         tutStep = 5;
         matchEnded = true;
         phase = "roundOver";
+        try {
+          const uTut = getLoggedUser();
+          const tutKey = (uTut && uTut.username) ? uTut.username : "__local_guest__";
+          localStorage.setItem("fencing_tut_done_" + tutKey, "1");
+          if (uTut && uTut.username) localStorage.removeItem("fencing_new_acct_" + uTut.username);
+        } catch {}
         refreshTutorialHud();
         setTimeout(() => {
           const m = document.getElementById("tutClearMascot");
