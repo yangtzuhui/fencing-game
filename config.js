@@ -19,9 +19,9 @@ function getDeviceMode() {
 }
 
 function setDeviceMode(mode) {
-  if (mode === "phone" || mode === "tablet" || mode === "pc") {
-    localStorage.setItem("fencing_device", mode);
-  }
+  const valid = (mode === "phone" || mode === "tablet" || mode === "pc") ? mode : "pc";
+  localStorage.setItem("fencing_device", valid);
+  return valid;
 }
 
 function getLoggedUser() {

@@ -143,6 +143,23 @@
       background: #ffffff; border: 1.5px solid #3f3f46; font-family: monospace; font-size: 12px;
       box-shadow: 1px 1px 0 #3f3f46;
     }
+    .ai-diff-box {
+      padding: 12px 14px; border-radius: 14px; background: #fffdf9;
+      border: 2px dashed #71717a; margin-bottom: 14px;
+    }
+    .diff-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .diff-btn {
+      flex: 1; min-width: 110px; padding: 9px 10px;
+      border-radius: 14px 10px 16px 10px / 10px 14px 10px 16px;
+      border: 2px solid #52525b; background: #ffffff; color: #3f3f46;
+      font-size: 13px; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      box-shadow: 2px 2px 0 rgba(63, 63, 70, 0.16);
+    }
+    .diff-btn small { font-size: 11px; font-weight: 700; color: #71717a; }
+    .diff-btn.active[data-diff="easy"] { background: #dcfce7; border-color: #16a34a; color: #14532d; box-shadow: 3px 3px 0 rgba(22, 163, 74, 0.25); }
+    .diff-btn.active[data-diff="normal"] { background: #fef08a; border-color: #ca8a04; color: #713f12; box-shadow: 3px 3px 0 rgba(202, 138, 4, 0.25); }
+    .diff-btn.active[data-diff="hard"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; box-shadow: 3px 3px 0 rgba(220, 38, 38, 0.25); }
     .status { font-size: 13px; min-height: 20px; margin: 6px 0; font-weight: 700; }
     .hidden { display: none; }
   </style>
@@ -200,6 +217,21 @@
         <div id="p2Wrap" class="hidden" style="flex:1; min-width:200px;">
           <label data-uid="lobby_p2_lbl">玩家 2（右邊綠燈／紅頭帶）名稱</label>
           <input id="p2Name" data-uid="lobby_p2_inp" type="text" value="玩家 2" />
+        </div>
+      </div>
+
+      <div id="aiDiffWrap" class="ai-diff-box" data-uid="lobby_ai_diff_box">
+        <label style="margin-bottom:4px;" data-uid="lobby_ai_diff_lbl">🤖 選擇電腦 AI 難度</label>
+        <div class="diff-grid">
+          <button type="button" class="diff-btn" data-diff="easy" data-uid="lobby_diff_easy" onclick="selectAiDiff('easy')">
+            <span>🌱 簡單</span><small>新手＆Demo 推薦</small>
+          </button>
+          <button type="button" class="diff-btn active" data-diff="normal" data-uid="lobby_diff_normal" onclick="selectAiDiff('normal')">
+            <span>⚔️ 普通</span><small>標準對戰節奏</small>
+          </button>
+          <button type="button" class="diff-btn" data-diff="hard" data-uid="lobby_diff_hard" onclick="selectAiDiff('hard')">
+            <span>🔥 魔王</span><small>高速格擋反擊</small>
+          </button>
         </div>
       </div>
 
@@ -288,6 +320,7 @@
   <script src="admin_editor.js"></script>
   <script>
     let selectedMode = "ai";
+    let selectedAiDiff = localStorage.getItem("fencing_ai_diff") || "normal";
 
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
@@ -329,6 +362,7 @@
 
     async function init() {
       syncDeviceSwitchUI();
+      selectAiDiff(selectedAiDiff);
       const user = await refreshUserRole();
       if (user) {
         document.getElementById("userLabel").textContent = `👤 ${user.nickname} (@${user.username})`;
@@ -358,12 +392,20 @@
       if (name === "board") { loadLeaderboard(); loadRecords(); }
     }
 
+    function selectAiDiff(diff) {
+      selectedAiDiff = (diff === "easy" || diff === "hard") ? diff : "normal";
+      localStorage.setItem("fencing_ai_diff", selectedAiDiff);
+      document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.diff === selectedAiDiff));
+    }
+
     function selectMode(mode) {
       selectedMode = mode;
       document.getElementById("modeAi").classList.toggle("active", mode === "ai");
       document.getElementById("mode2p").classList.toggle("active", mode === "2p");
       document.getElementById("modeOnline").classList.toggle("active", mode === "online");
       document.getElementById("p2Wrap").classList.toggle("hidden", mode !== "2p");
+      const diffWrap = document.getElementById("aiDiffWrap");
+      if (diffWrap) diffWrap.classList.toggle("hidden", mode !== "ai");
       document.getElementById("localStartWrap").classList.toggle("hidden", mode === "online");
       document.getElementById("onlineWrap").classList.toggle("hidden", mode !== "online");
       const lbl = document.getElementById("p1NameLabel");
@@ -374,9 +416,12 @@
 
     function startLocalGame() {
       const p1 = document.getElementById("p1Name").value.trim() || "玩家 1";
-      const p2 = selectedMode === "2p" ? (document.getElementById("p2Name").value.trim() || "玩家 2") : "電腦 AI";
+      const diffNames = { easy: "簡單", normal: "普通", hard: "魔王" };
+      const p2 = selectedMode === "2p"
+        ? (document.getElementById("p2Name").value.trim() || "玩家 2")
+        : `電腦 AI（${diffNames[selectedAiDiff] || "普通"}）`;
       localStorage.setItem("fencing_match_config", JSON.stringify({
-        mode: selectedMode, targetScore: 5, p1Name: p1, p2Name: p2
+        mode: selectedMode, targetScore: 5, p1Name: p1, p2Name: p2, aiDifficulty: selectedAiDiff
       }));
       window.location.href = "game.html";
     }

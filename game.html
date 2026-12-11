@@ -192,16 +192,16 @@
     }
     .touch-circle-btn .t-ico { font-size: 26px; line-height: 1; }
     .touch-circle-btn .t-lbl { font-size: 13px; line-height: 1.1; }
-    .touch-circle-btn.parry-btn {
-      background: rgba(219, 234, 254, 0.94);
-      color: #1e3a8a;
-      border-color: #2563eb;
-      margin-top: 22px;
-    }
     .touch-circle-btn.attack-btn {
       background: rgba(254, 226, 226, 0.94);
       color: #991b1b;
       border-color: #dc2626;
+      margin-top: 22px;
+    }
+    .touch-circle-btn.parry-btn {
+      background: rgba(219, 234, 254, 0.94);
+      color: #1e3a8a;
+      border-color: #2563eb;
       margin-bottom: 18px;
     }
     .touch-circle-btn.pressed {
@@ -210,14 +210,14 @@
       box-shadow: 1px 1px 0 rgba(39, 39, 42, 0.26);
     }
 
-    /* 📱 手機直式模式（Portrait Handheld Layout） */
+    /* 📱 手機直式模式（戰鬥畫面偏中下、控制區貼近底部更順手） */
     body.device-phone {
-      padding: 8px 8px 20px;
+      padding: 10px 8px max(22px, env(safe-area-inset-bottom));
       justify-content: flex-start;
     }
     body.device-phone .topbar {
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       justify-content: center;
     }
     body.device-phone .meta-pill {
@@ -233,6 +233,8 @@
       font-size: 12px;
     }
     body.device-phone .stage-wrap {
+      margin-top: auto;
+      margin-bottom: 16px;
       border-radius: 14px;
       box-shadow: 4px 4px 0 rgba(63, 63, 70, 0.14);
     }
@@ -242,15 +244,14 @@
       padding: 4px 12px;
     }
     body.device-phone .touch-pad {
-      margin-top: 14px;
-      padding: 18px 14px 16px;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      padding: 20px 14px 18px;
       background: #fffdf9;
       border: 2.5px solid #3f3f46;
       border-radius: 22px 16px 24px 18px / 16px 22px 18px 20px;
       box-shadow: 5px 5px 0 rgba(63, 63, 70, 0.16);
-      flex: 1;
-      min-height: 170px;
-      max-height: 250px;
+      min-height: 176px;
     }
     body.device-phone .touch-move-btn {
       width: 68px;
@@ -460,13 +461,13 @@
     </div>
 
     <div class="touch-right-group">
-      <button id="btnTouchParry" type="button" class="touch-circle-btn parry-btn" data-uid="touch_parry" aria-label="格擋">
-        <span class="t-ico">🛡️</span>
-        <span class="t-lbl">格擋</span>
-      </button>
       <button id="btnTouchAttack" type="button" class="touch-circle-btn attack-btn" data-uid="touch_attack" aria-label="出劍">
         <span class="t-ico">⚔️</span>
         <span class="t-lbl">出劍</span>
+      </button>
+      <button id="btnTouchParry" type="button" class="touch-circle-btn parry-btn" data-uid="touch_parry" aria-label="格擋">
+        <span class="t-ico">🛡️</span>
+        <span class="t-lbl">格擋</span>
       </button>
     </div>
   </div>
@@ -1094,18 +1095,40 @@
     });
     window.addEventListener("keyup", e => { keys[e.code] = false; if (isGuest) sendGuestInput(); });
 
-    // AI & 戰鬥判定
+    // AI 難度參數（簡單 / 普通 / 魔王）& 戰鬥判定
+    const AI_PROFILES = {
+      easy:   { thinkBase: 0.34, thinkRand: 0.28, reactCooldown: 0.42, reactDist: 175, parryProb: 0.12, evadeProb: 0.24, dashInProb: 0.08, atkProb: 0.26, punishProb: 0.20 },
+      normal: { thinkBase: 0.16, thinkRand: 0.18, reactCooldown: 0.22, reactDist: 210, parryProb: 0.36, evadeProb: 0.62, dashInProb: 0.28, atkProb: 0.42, punishProb: 0.50 },
+      hard:   { thinkBase: 0.07, thinkRand: 0.08, reactCooldown: 0.12, reactDist: 245, parryProb: 0.64, evadeProb: 0.86, dashInProb: 0.54, atkProb: 0.66, punishProb: 0.90 }
+    };
+    const AI_PROF = AI_PROFILES[CFG.aiDifficulty] || AI_PROFILES.normal;
     let aiThink = 0, aiDir = 0;
     function updateAI(dt) {
       aiThink -= dt; const dist = p2.x - p1.x;
-      if ((p1.state === "startup" || p1.state === "active") && dist < 210 && p2.state === "idle" && aiThink <= 0) {
-        const r = Math.random(); if (r < 0.36) triggerParry(p2); else if (r < 0.62) triggerDash(p2, 1); aiThink = 0.22;
+      if ((p1.state === "startup" || p1.state === "active") && dist < AI_PROF.reactDist && p2.state === "idle" && aiThink <= 0) {
+        const r = Math.random();
+        if (r < AI_PROF.parryProb) triggerParry(p2);
+        else if (r < AI_PROF.evadeProb) triggerDash(p2, 1);
+        aiThink = AI_PROF.reactCooldown;
+      }
+      if ((p1.state === "stunned" || p1.state === "recovery") && dist < 240 && p2.state === "idle" && aiThink <= 0 && Math.random() < AI_PROF.punishProb) {
+        if (dist > 170) triggerDash(p2, -1);
+        triggerAttack(p2);
+        aiDir = -1;
+        aiThink = AI_PROF.reactCooldown;
+        return aiDir;
       }
       if (aiThink <= 0) {
-        aiThink = 0.16 + Math.random() * 0.18;
-        if (dist > 250) { aiDir = -1; if (Math.random() < 0.28) triggerDash(p2, -1); }
+        aiThink = AI_PROF.thinkBase + Math.random() * AI_PROF.thinkRand;
+        if (dist > 250) { aiDir = -1; if (Math.random() < AI_PROF.dashInProb) triggerDash(p2, -1); }
         else if (dist < 145) aiDir = 1;
-        else { const r = Math.random(); if (r < 0.42) { triggerAttack(p2); aiDir = -1; } else if (r < 0.65) aiDir = -1; else if (r < 0.85) aiDir = 1; else aiDir = 0; }
+        else {
+          const r = Math.random();
+          if (r < AI_PROF.atkProb) { triggerAttack(p2); aiDir = -1; }
+          else if (r < AI_PROF.atkProb + 0.22) aiDir = -1;
+          else if (r < AI_PROF.atkProb + 0.40) aiDir = 1;
+          else aiDir = 0;
+        }
       }
       return aiDir;
     }
