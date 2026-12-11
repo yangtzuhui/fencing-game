@@ -1,6 +1,6 @@
 // ============================================================
-// 戳戳大對決｜稱號與彩蛋系統（共用模組）
-// 支援即時解鎖、本機紀錄、以及從 Google 試算表歷史戰績自動解析自己與好友的稱號
+// 戳戳大對決｜稱號與彩蛋系統（共用模組 v10.4）
+// 支援即時解鎖、NEW! 首次解鎖標籤、本機紀錄、以及從 Google 試算表歷史戰績自動解析自己與好友的稱號
 // ============================================================
 
 const TITLE_CATALOG = [
@@ -23,13 +23,18 @@ const TITLE_CATALOG = [
 const TITLE_BY_ID = Object.fromEntries(TITLE_CATALOG.map(t => [t.id, t]));
 const TITLE_BY_BADGE = Object.fromEntries(TITLE_CATALOG.map(t => [t.badge, t]));
 
-// 根據單場比賽結果與數據判定本場解鎖的所有稱號
+// 根據單場比賽結果與數據判定本場達成的所有稱號
+// 若傳入 ownedIds（已擁有稱號集合），「🏆 戳戳新手畢業」拿過後便不再重複跳出
 function evaluateMatchTitles(ctx) {
-  // ctx: { myWin, myScore, oppScore, durationSec, mode, aiDifficulty, stats: { parries, dashes, attacks, ringOutsCaused, ringOutsSelf, doubleLights } }
+  // ctx: { myWin, myScore, oppScore, durationSec, mode, aiDifficulty, ownedIds, stats: { parries, dashes, attacks, ringOutsCaused, ringOutsSelf, doubleLights } }
   const unlocked = [];
   const st = ctx.stats || {};
+  const ownedSet = ctx.ownedIds instanceof Set
+    ? ctx.ownedIds
+    : new Set(Array.isArray(ctx.ownedIds) ? ctx.ownedIds : []);
+
   if (ctx.myWin) {
-    unlocked.push("first_win");
+    if (!ownedSet.has("first_win")) unlocked.push("first_win");
     if (Number(ctx.durationSec) > 0 && Number(ctx.durationSec) <= 15.0) unlocked.push("lightning");
     if (Number(ctx.myScore) === 5 && Number(ctx.oppScore) === 0) unlocked.push("perfect");
     if (Number(ctx.myScore) === 5 && Number(ctx.oppScore) === 4) unlocked.push("clutch");
@@ -117,10 +122,13 @@ function collectPlayerTitleIdsFromRecords(records, playerNames) {
   return Array.from(ids);
 }
 
-// 渲染單個手繪風稱號貼紙 HTML
-function renderTitlePillHtml(titleObj, small = false) {
+// 渲染單個手繪風稱號貼紙 HTML（isNew = true 時附上亮眼 NEW! 首次解鎖小標籤）
+function renderTitlePillHtml(titleObj, small = false, isNew = false) {
   if (!titleObj) return "";
   const pad = small ? "2px 7px" : "4px 10px";
   const fs = small ? "11px" : "12px";
-  return `<span title="${titleObj.desc}" style="display:inline-flex;align-items:center;padding:${pad};border-radius:999px;background:${titleObj.color};border:1.5px solid ${titleObj.border};color:${titleObj.text};font-size:${fs};font-weight:800;white-space:nowrap;box-shadow:1.5px 1.5px 0 rgba(39,39,42,0.16);">${titleObj.badge}</span>`;
+  const newTag = isNew
+    ? `<span style="margin-left:5px;padding:1px 5px;border-radius:999px;background:#ef4444;color:#ffffff;font-size:${small ? "9px" : "10px"};font-weight:900;letter-spacing:0.4px;line-height:1.25;border:1px solid #7f1d1d;">NEW!</span>`
+    : "";
+  return `<span title="${titleObj.desc}" style="display:inline-flex;align-items:center;padding:${pad};border-radius:999px;background:${titleObj.color};border:1.5px solid ${titleObj.border};color:${titleObj.text};font-size:${fs};font-weight:800;white-space:nowrap;box-shadow:1.5px 1.5px 0 rgba(39,39,42,0.16);">${titleObj.badge}${newTag}</span>`;
 }

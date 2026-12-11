@@ -690,7 +690,7 @@
       <div id="endStats" class="end-stats" data-uid="end_stats"></div>
       <div id="endDualWrap" class="dual-wrap hidden"></div>
       <div id="endTitlesWrap" class="end-titles-wrap hidden">
-        <div style="font-size:12px; font-weight:900; color:#92400e;">🏅 本場解鎖稱號／彩蛋（按儲存即可同步給好友看！）：</div>
+        <div style="font-size:12px; font-weight:900; color:#92400e;">🏅 本場達成稱號／彩蛋（首次解鎖會有 NEW! 標籤，按儲存即可同步給好友看！）：</div>
         <div id="endTitlesList" class="end-titles-list"></div>
       </div>
       <input id="postNote" data-uid="end_note_inp" type="text" placeholder="寫一句賽後備註（選填）" />
@@ -706,7 +706,7 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="config.js?v=8.1"></script>
-  <script src="titles.js?v=9"></script>
+  <script src="titles.js?v=10.4"></script>
   <script src="layout.js"></script>
   <script src="admin_editor.js"></script>
   <script>
@@ -798,6 +798,21 @@
     }
     reloadAllAssets();
 
+    const cloudOwnedTitleIds = new Set();
+    function getOwnedTitleSetForCurrentUser() {
+      const owned = new Set();
+      if (typeof getLocalTitles !== "function") return owned;
+      const u = getLoggedUser();
+      if (u && u.username) {
+        getLocalTitles(u.username).forEach(id => owned.add(id));
+        if (u.nickname) getLocalTitles(u.nickname).forEach(id => owned.add(id));
+        cloudOwnedTitleIds.forEach(id => owned.add(id));
+      } else {
+        getLocalTitles("__local_guest__").forEach(id => owned.add(id));
+      }
+      return owned;
+    }
+
     async function initCloudStageAndAdmin() {
       if (getApiUrl()) {
         const cfgRes = await apiGet({ action: "getSiteConfig" });
@@ -808,6 +823,22 @@
           if (phase === "countdown") { p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX; }
         }
         await refreshUserRole();
+      }
+      if (getApiUrl()) {
+        const uNow = getLoggedUser();
+        if (uNow && uNow.username && typeof collectPlayerTitleIdsFromRecords === "function") {
+          try {
+            const recRes = await apiGet({ action: "getRecords" });
+            if (recRes && recRes.ok && Array.isArray(recRes.records)) {
+              const cloudIds = collectPlayerTitleIdsFromRecords(recRes.records, [uNow.username, uNow.nickname]);
+              cloudIds.forEach(id => cloudOwnedTitleIds.add(id));
+              if (cloudIds.length > 0 && typeof saveLocalTitles === "function") {
+                saveLocalTitles(uNow.username, cloudIds);
+                if (uNow.nickname) saveLocalTitles(uNow.nickname, cloudIds);
+              }
+            }
+          } catch {}
+        }
       }
       if (isAdminUser()) {
         document.getElementById("editToggleBtn").classList.remove("hidden");
@@ -1954,28 +1985,36 @@
             : `🎉 ${CFG.p2Name} 大獲全勝！💀 ${CFG.p1Name} 被戳成蜂窩啦！`;
         }
 
+        const p1OwnedBefore = getOwnedTitleSetForCurrentUser();
+        const p2OwnedBefore = new Set(typeof getLocalTitles === "function" ? getLocalTitles("__local_2p_" + (CFG.p2Name || "2P")) : []);
+
         const p1Titles = (typeof evaluateMatchTitles === "function")
-          ? evaluateMatchTitles({ myWin: p1Win, myScore: scores.p1, oppScore: scores.p2, durationSec: Number(matchElapsed.toFixed(1)), mode: "2p", stats: matchStats.p1 })
+          ? evaluateMatchTitles({ myWin: p1Win, myScore: scores.p1, oppScore: scores.p2, durationSec: Number(matchElapsed.toFixed(1)), mode: "2p", ownedIds: p1OwnedBefore, stats: matchStats.p1 })
           : [];
         const p2Titles = (typeof evaluateMatchTitles === "function")
-          ? evaluateMatchTitles({ myWin: !p1Win, myScore: scores.p2, oppScore: scores.p1, durationSec: Number(matchElapsed.toFixed(1)), mode: "2p", stats: matchStats.p2 })
+          ? evaluateMatchTitles({ myWin: !p1Win, myScore: scores.p2, oppScore: scores.p1, durationSec: Number(matchElapsed.toFixed(1)), mode: "2p", ownedIds: p2OwnedBefore, stats: matchStats.p2 })
           : [];
 
         lastUnlockedTitles = p1Titles;
         const u2p = getLoggedUser();
-        if (typeof saveLocalTitles === "function" && p1Titles.length) {
-          if (u2p && u2p.username) {
-            saveLocalTitles(u2p.username, p1Titles);
-            if (u2p.nickname) saveLocalTitles(u2p.nickname, p1Titles);
-          } else {
-            saveLocalTitles("__local_guest__", p1Titles);
+        if (typeof saveLocalTitles === "function") {
+          if (p1Titles.length) {
+            if (u2p && u2p.username) {
+              saveLocalTitles(u2p.username, p1Titles);
+              if (u2p.nickname) saveLocalTitles(u2p.nickname, p1Titles);
+            } else {
+              saveLocalTitles("__local_guest__", p1Titles);
+            }
+          }
+          if (p2Titles.length) {
+            saveLocalTitles("__local_2p_" + (CFG.p2Name || "2P"), p2Titles);
           }
         }
 
-        const renderSide = (name, isWin, band, score, stats, titles, sideLabel) => {
+        const renderSide = (name, isWin, band, score, stats, titles, ownedBefore, sideLabel) => {
           const pills = titles.length
-            ? titles.map(t => renderTitlePillHtml(t, true)).join("")
-            : '<span style="font-size:11px;color:#a1a1aa;">本場無新稱號</span>';
+            ? titles.map(t => renderTitlePillHtml(t, true, !ownedBefore.has(t.id))).join("")
+            : '<span style="font-size:11px;color:#a1a1aa;">本場無特殊稱號</span>';
           const statusLine = isWin ? "🏆 VICTORY！大獲全勝" : "💀 DEFEAT... 被戳成蜂窩";
           return `
             <div class="dual-card ${isWin ? "win" : "lose"}">
@@ -1989,8 +2028,8 @@
         };
 
         dualEl.innerHTML =
-          renderSide(CFG.p1Name, p1Win, "#2563eb", scores.p1, matchStats.p1, p1Titles, "1P") +
-          renderSide(CFG.p2Name, !p1Win, "#dc2626", scores.p2, matchStats.p2, p2Titles, "2P");
+          renderSide(CFG.p1Name, p1Win, "#2563eb", scores.p1, matchStats.p1, p1Titles, p1OwnedBefore, "1P") +
+          renderSide(CFG.p2Name, !p1Win, "#dc2626", scores.p2, matchStats.p2, p2Titles, p2OwnedBefore, "2P");
 
         sfxVictory();
         startEndFx(true);
@@ -2030,6 +2069,7 @@
         stEl.innerHTML = `<span>🛡️ 格擋 ${myStats.parries} 次</span><span>💨 衝刺 ${myStats.dashes} 次</span><span>⚔️ 出劍 ${myStats.attacks} 次</span>`;
       }
 
+      const ownedBefore = getOwnedTitleSetForCurrentUser();
       lastUnlockedTitles = (typeof evaluateMatchTitles === "function")
         ? evaluateMatchTitles({
             myWin,
@@ -2038,6 +2078,7 @@
             durationSec: Number(matchElapsed.toFixed(1)),
             mode: CFG.mode,
             aiDifficulty: CFG.aiDifficulty || "normal",
+            ownedIds: ownedBefore,
             stats: myStats
           })
         : [];
@@ -2055,7 +2096,7 @@
       if (tw && tl) {
         if (lastUnlockedTitles.length > 0) {
           tw.classList.remove("hidden");
-          tl.innerHTML = lastUnlockedTitles.map(t => renderTitlePillHtml(t, false)).join("");
+          tl.innerHTML = lastUnlockedTitles.map(t => renderTitlePillHtml(t, false, !ownedBefore.has(t.id))).join("");
         } else {
           tw.classList.add("hidden");
         }
