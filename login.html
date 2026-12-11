@@ -134,6 +134,7 @@
       <input id="authNick" data-uid="login_inp_nick" type="text" placeholder="例如：閃電劍客" />
     </div>
 
+    <div id="guestInheritBanner" class="hidden" style="margin:8px 0 10px; padding:10px 12px; border-radius:12px; background:#fffbeb; border:1.5px dashed #d97706; font-size:12px; color:#92400e; text-align:left; line-height:1.5;"></div>
     <div id="authStatus" class="status"></div>
 
     <button id="submitBtn" class="btn-primary" data-uid="login_submit_btn" onclick="submitAuth()">登入並進入大廳</button>
@@ -141,6 +142,7 @@
   </div>
 
   <script src="config.js?v=8.1"></script>
+  <script src="titles.js?v=9"></script>
   <script src="admin_editor.js"></script>
   <script>
     let mode = "login";
@@ -157,6 +159,18 @@
       } else {
         document.getElementById("apiGearWrap").classList.add("hidden");
         document.getElementById("apiBox").classList.add("hidden");
+      }
+      if (new URLSearchParams(window.location.search).get("tab") === "register") {
+        switchTab("register");
+      }
+      if (typeof getLocalTitles === "function") {
+        const gIds = getLocalTitles("__local_guest__");
+        const gb = document.getElementById("guestInheritBanner");
+        if (gb && gIds.length > 0) {
+          const pills = gIds.map(id => TITLE_BY_ID[id] ? renderTitlePillHtml(TITLE_BY_ID[id], true) : "").join(" ");
+          gb.innerHTML = `<strong>🏅 偵測到你在訪客模式解鎖了 ${gIds.length} 個稱號！</strong><br/>現在登入或註冊帳號，系統就會自動把這些稱號完整繼承並永久保存到你的帳號裡：<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${pills}</div>`;
+          gb.classList.remove("hidden");
+        }
       }
     }
 
@@ -202,8 +216,34 @@
       );
       if (res.ok) {
         setLoggedUser(res.user);
-        st.innerHTML = '<span class="ok">✅ ' + res.message + '</span>';
-        setTimeout(() => { window.location.href = "lobby.html"; }, 450);
+        let inheritMsg = "";
+        if (typeof getLocalTitles === "function") {
+          const guestIds = getLocalTitles("__local_guest__");
+          if (guestIds.length > 0) {
+            const titleObjs = guestIds.map(id => TITLE_BY_ID[id]).filter(Boolean);
+            if (res.user.username) saveLocalTitles(res.user.username, titleObjs);
+            if (res.user.nickname) saveLocalTitles(res.user.nickname, titleObjs);
+            localStorage.removeItem("fencing_titles___local_guest__");
+            // 同步寫入一筆稱號繼承紀錄到 Google 試算表（秒數 0 不影響排行榜，但好友立刻看得到！）
+            try {
+              await apiPost({
+                action: "createRecord",
+                player: res.user.nickname || res.user.username,
+                opponent: "訪客稱號繼承",
+                mode: "稱號繼承",
+                format: "稱號",
+                myScore: 0,
+                oppScore: 0,
+                result: "稱號",
+                durationSec: 0,
+                note: formatNoteWithTitles("從訪客模式繼承稀有稱號", titleObjs)
+              });
+            } catch {}
+            inheritMsg = ` 🎉 已自動幫你繼承 ${titleObjs.length} 個訪客稱號！`;
+          }
+        }
+        st.innerHTML = '<span class="ok">✅ ' + res.message + inheritMsg + '</span>';
+        setTimeout(() => { window.location.href = inheritMsg ? "lobby.html?tab=titles" : "lobby.html"; }, inheritMsg ? 900 : 450);
       } else {
         st.innerHTML = '<span class="err">❌ ' + res.message + '</span>';
       }

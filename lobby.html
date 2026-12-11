@@ -426,6 +426,7 @@
       const tabParam = new URLSearchParams(window.location.search).get("tab");
       if (tabParam === "board") showSection("board");
       else if (tabParam === "friends") showSection("friends");
+      else if (tabParam === "titles") showSection("titles");
     }
 
     function switchAccount() { window.location.href = "login.html"; }
@@ -515,7 +516,7 @@
       if (!user) {
         // 訪客模式：絕不讀取雲端「玩家 1」共用紀錄，只顯示這台裝置自己打出的本機稱號
         unlockedSet = new Set(getLocalTitles("__local_guest__"));
-        sumEl.innerHTML = `👤 <strong>訪客模式（僅限本機暫存，不與其他訪客共享）</strong>：這台裝置目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號。<button class="btn-blue" style="padding:3px 10px; font-size:12px; margin-left:6px;" onclick="switchAccount()">登入帳號永久保存</button>`;
+        sumEl.innerHTML = `👤 <strong>訪客模式（本機暫存，不與其他訪客共享）</strong>：目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號，現在註冊或登入帳號就會<strong>自動繼承並永久保存</strong>！<button class="btn-blue" style="padding:3px 10px; font-size:12px; margin-left:6px;" onclick="window.location.href='login.html?tab=register'">🚀 註冊／登入並繼承稱號</button>`;
       } else {
         const myNames = [user.nickname, user.username].filter(Boolean);
         sumEl.textContent = "正在同步你的雲端與本機稱號...";
