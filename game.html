@@ -677,6 +677,20 @@
     </div>
   </div>
 
+  <!-- 對手離開／斷線中止彈窗 -->
+  <div id="disconnectModal" class="modal-bg">
+    <div class="modal" data-uid="disconnect_modal_box">
+      <div style="font-size:44px; line-height:1; margin-bottom:8px;">🚪💨</div>
+      <h2 id="disconnectModalTitle" style="margin:0 0 8px; color:#b45309;">⚠️ 對手已離開房間</h2>
+      <p id="disconnectModalDesc" style="color:#52525b; font-size:14px; line-height:1.7; margin:0 0 18px; font-weight:700;">
+        對方已中斷連線，本場對戰中止且不計分。
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a class="btn-link btn-blue" href="lobby.html">🏠 回到主選單</a>
+      </div>
+    </div>
+  </div>
+
   <!-- 勝利彩帶 / 戰敗落葉手繪特效層 -->
   <canvas id="fxCanvas" class="fx-canvas"></canvas>
 
@@ -994,9 +1008,81 @@
       else { resetMatch(); if (isHost && peerConn && peerConn.open) peerConn.send({ type: "resetUI" }); }
     }
 
-    // PeerJS 線上開房
+    // PeerJS 線上開房（含三層斷線偵測：離場秒通知 + WebRTC 狀態 + 心跳逾時）
     const ROOM_PREFIX = "sabre-fencing-tw-room-";
     let peer = null, peerConn = null;
+    let onlineDisconnected = false, lastPeerSeenAt = 0, heartbeatTimer = null;
+
+    function stopOnlineHeartbeat() {
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    }
+
+    function handleOpponentDisconnected(reasonText) {
+      if (!isOnline || onlineDisconnected) return;
+      onlineDisconnected = true;
+      onlineReady = false;
+      stopOnlineHeartbeat();
+      setBanner("⚠️ " + reasonText);
+
+      // 若本場已經打完 5 分並在結算畫面，不覆蓋結算卡，僅停用「再打一場」讓玩家可安心存檔
+      if (matchEnded) {
+        const rb = document.getElementById("rematchBtn");
+        if (rb) { rb.disabled = true; rb.textContent = "🚪 對方已離開"; }
+        return;
+      }
+
+      sfxWhistle();
+      const dm = document.getElementById("disconnectModal");
+      const dt = document.getElementById("disconnectModalTitle");
+      const dd = document.getElementById("disconnectModalDesc");
+      if (dt) dt.textContent = "⚠️ " + reasonText;
+      if (dd) dd.textContent = "對方已中途離開或中斷連線，本場對戰中止且不計分。";
+      if (dm) dm.classList.add("show");
+    }
+
+    function startOnlineHeartbeat(conn) {
+      stopOnlineHeartbeat();
+      lastPeerSeenAt = Date.now();
+      // 監聽底層 WebRTC ICE 連線狀態（手機滑掉／切背景／斷網）
+      const pc = conn && conn.peerConnection;
+      if (pc) {
+        pc.addEventListener("iceconnectionstatechange", () => {
+          const st = pc.iceConnectionState;
+          if ((st === "disconnected" || st === "failed" || st === "closed") && onlineReady) {
+            handleOpponentDisconnected(isHost ? "對手已離開房間" : "房主已關閉房間");
+          }
+        });
+      }
+      heartbeatTimer = setInterval(() => {
+        if (onlineDisconnected || !onlineReady) { stopOnlineHeartbeat(); return; }
+        try { if (conn && conn.open) conn.send({ type: "ping" }); } catch {}
+        if (Date.now() - lastPeerSeenAt > 3500) {
+          handleOpponentDisconnected(isHost ? "對手已離開房間（連線中斷）" : "房主已關閉房間（連線中斷）");
+        }
+      }, 1000);
+    }
+
+    function notifyLeavingOnlineRoom() {
+      if (!isOnline || !peerConn) return;
+      try { if (peerConn.open) peerConn.send({ type: "leave" }); } catch {}
+    }
+
+    if (isOnline) {
+      window.addEventListener("pagehide", notifyLeavingOnlineRoom);
+      window.addEventListener("beforeunload", notifyLeavingOnlineRoom);
+      // 點擊「回主選單」連結時先送出離場訊號並留 80ms 讓封包送達，確保對手秒收通知
+      document.querySelectorAll('a[href^="lobby.html"]').forEach(a => {
+        a.addEventListener("click", e => {
+          if (peerConn && peerConn.open && !onlineDisconnected) {
+            e.preventDefault();
+            notifyLeavingOnlineRoom();
+            const targetHref = a.getAttribute("href");
+            setTimeout(() => { window.location.href = targetHref; }, 80);
+          }
+        });
+      });
+    }
+
     function copyRoomCode() {
       navigator.clipboard.writeText(CFG.roomCode).then(() => {
         const b = document.getElementById("copyCodeBtn");
@@ -1020,10 +1106,16 @@
         peer.on("connection", conn => {
           peerConn = conn;
           conn.on("data", msg => {
+            lastPeerSeenAt = Date.now();
+            if (msg.type === "ping") { try { conn.send({ type: "pong" }); } catch {} return; }
+            if (msg.type === "pong") return;
+            if (msg.type === "leave") { handleOpponentDisconnected("對手已離開房間"); return; }
             if (msg.type === "hello") {
               CFG.p2Name = msg.name || "挑戰者 2P"; refreshNameLabels();
               conn.send({ type: "welcome", hostName: CFG.p1Name });
-              onlineReady = true; modal.classList.remove("show"); resetMatch();
+              onlineReady = true; onlineDisconnected = false;
+              modal.classList.remove("show"); resetMatch();
+              startOnlineHeartbeat(conn);
             } else if (msg.type === "input") {
               remoteMoveDir = msg.moveDir || 0;
               if (msg.attack) triggerAttack(p2);
@@ -1031,7 +1123,8 @@
               if (msg.dashDir) triggerDash(p2, msg.dashDir);
             } else if (msg.type === "rematch") { resetMatch(); conn.send({ type: "resetUI" }); }
           });
-          conn.on("close", () => { onlineReady = false; setBanner("⚠️ 對手已離開房間"); });
+          conn.on("close", () => handleOpponentDisconnected("對手已離開房間"));
+          conn.on("error", () => handleOpponentDisconnected("對手已離開房間"));
         });
       } else if (isGuest) {
         title.textContent = "🚀 正在連線至房間...";
@@ -1043,11 +1136,21 @@
           peerConn = conn;
           conn.on("open", () => conn.send({ type: "hello", name: CFG.p2Name }));
           conn.on("data", msg => {
-            if (msg.type === "welcome") { CFG.p1Name = msg.hostName || "房主 1P"; refreshNameLabels(); onlineReady = true; modal.classList.remove("show"); }
+            lastPeerSeenAt = Date.now();
+            if (msg.type === "ping") { try { conn.send({ type: "pong" }); } catch {} return; }
+            if (msg.type === "pong") return;
+            if (msg.type === "leave") { handleOpponentDisconnected("房主已關閉房間"); return; }
+            if (msg.type === "welcome") {
+              CFG.p1Name = msg.hostName || "房主 1P"; refreshNameLabels();
+              onlineReady = true; onlineDisconnected = false;
+              modal.classList.remove("show");
+              startOnlineHeartbeat(conn);
+            }
             else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; recordSaved = false; matchEnded = false; }
             else if (msg.type === "state") applyHostState(msg);
           });
-          conn.on("close", () => { onlineReady = false; setBanner("⚠️ 房主已關閉房間"); });
+          conn.on("close", () => handleOpponentDisconnected("房主已關閉房間"));
+          conn.on("error", () => handleOpponentDisconnected("房主已關閉房間"));
         });
         peer.on("error", err => { desc.textContent = "❌ 找不到房間或連線失敗：" + err.type; });
       }
