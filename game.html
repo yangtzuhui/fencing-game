@@ -520,19 +520,19 @@
         <button type="button" class="dev-mini" data-dev="pc" onclick="applyDeviceMode('pc')" title="電腦（鍵盤）">💻</button>
       </div>
       <button id="editToggleBtn" class="btn-gold hidden" onclick="toggleEditor()">🛠️ 場地後台布置</button>
-      <button id="guideBtn" type="button" onclick="openGameGuideModal()">❓ 玩法</button>
       <button id="restartBtn" data-uid="game_restart_btn" onclick="requestResetMatch()">🔄 重新開局</button>
     </div>
   </div>
 
   <div class="orient-tip">🔄 目前是平板橫式模式，建議把裝置橫過來玩，畫面更寬、按鍵更好按喔！</div>
 
-  <!-- 🎓 互動新手訓練營任務列（僅訓練營模式顯示） -->
+  <!-- 🎓 互動新手訓練營任務列（僅訓練營模式顯示，共 4 關） -->
   <div id="tutorialHud" class="tutorial-hud">
     <div class="tut-steps">
       <span id="tutPill1" class="tut-pill active">第 1 關：出劍戳中</span>
       <span id="tutPill2" class="tut-pill">第 2 關：衝刺突襲</span>
       <span id="tutPill3" class="tut-pill">第 3 關：格擋反擊</span>
+      <span id="tutPill4" class="tut-pill">第 4 關：底線出界</span>
     </div>
     <div id="tutMission" class="tut-mission">任務載入中...</div>
     <div id="tutSub" class="tut-sub"></div>
@@ -717,48 +717,12 @@
       </div>
     </div>
   </div>
-
-  <!-- 📖 10 秒手繪玩法小卡彈窗（開啟時自動暫停遊戲） -->
-  <div id="gameGuideModal" class="modal-bg" onclick="if(event.target===this) closeGameGuideModal()">
-    <div class="modal" style="max-width:560px; max-height:90vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2 style="margin:0; font-size:20px;">📖 10 秒看懂《戳戳大對決》</h2>
-        <button type="button" style="padding:4px 10px; font-size:13px;" onclick="closeGameGuideModal()">✕</button>
-      </div>
-      <div class="guide-step">
-        <div class="guide-step-ico">🎮</div>
-        <div>
-          <h4>1. 基本操作（對應你目前的裝置）</h4>
-          <p id="gameGuideControls">載入中...</p>
-        </div>
-      </div>
-      <div class="guide-step" style="background:#fffbeb; border-color:#ca8a04;">
-        <div class="guide-step-ico">⚡</div>
-        <div>
-          <h4>2. 攻擊權與雙燈判定</h4>
-          <p>誰先往前衝刺或先揮劍，頭上就會亮起橘色 <strong>「攻擊權」</strong> 箭頭。紅綠雙燈同時亮時，由<strong>有攻擊權</strong>的一方得分！</p>
-        </div>
-      </div>
-      <div class="guide-step" style="background:#eff6ff; border-color:#2563eb;">
-        <div class="guide-step-ico">🛡️</div>
-        <div>
-          <h4>3. 格擋反擊＆底線出界</h4>
-          <p>對手出劍時按 <strong>「格擋」</strong> 會冒出火花震暈對方並搶走攻擊權，立刻出劍就能反戳！退到場地底線外也會直接送對手 1 分。</p>
-        </div>
-      </div>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
-        <button id="guideGoTutBtn" type="button" class="btn-gold" onclick="goStartTutorialFromGuide()">🎓 先去 30 秒訓練營練習</button>
-        <button type="button" class="btn-green" onclick="closeGameGuideModal()">✅ 我懂了，開戳！</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 🎓 互動新手訓練營通關彈窗 -->
   <div id="tutorialClearModal" class="modal-bg">
     <div class="modal modal-win">
       <div id="tutClearMascot" class="end-mascot"></div>
       <h2 style="margin:0 0 6px; color:#15803d;">🎓 新手訓練營畢業啦！</h2>
-      <div class="end-quote win">🎉 出劍、衝刺搶先手、格擋反擊全部學會了！準備好上場實戰吧！</div>
+      <div class="end-quote win">🎉 出劍、衝刺搶先手、格擋反擊與底線出界規則全部學會了！準備好上場實戰吧！</div>
       <p style="color:#52525b; font-size:13px; line-height:1.65; margin:8px 0 16px; font-weight:700;">
         小提醒：實戰為 5 分制決戰，獲勝就能解鎖專屬稱號並登上最速排行榜喔！
       </p>
@@ -1108,40 +1072,8 @@
       else { resetMatch(); if (isHost && peerConn && peerConn.open) peerConn.send({ type: "resetUI" }); }
     }
 
-    // 📖 10 秒手繪玩法小卡（支援開關暫停與自動依裝置顯示按鍵）
-    function openGameGuideModal() {
-      const dev = getDeviceMode();
-      const el = document.getElementById("gameGuideControls");
-      if (el) {
-        if (dev === "phone" || dev === "tablet") {
-          el.innerHTML = '左邊 <strong>◀ / ▶</strong> 移動（<strong>連點兩下</strong>無冷卻衝刺／急退）；右邊圓鈕 <strong>⚔️ 出劍</strong>、<strong>🛡️ 格擋</strong>！';
-        } else {
-          el.innerHTML = '<span class="kbd">A</span> / <span class="kbd">D</span>（或方向鍵）移動，<strong>連按兩下</strong>無冷卻衝刺／急退；<span class="kbd">W</span> / <span class="kbd">↑</span> 出劍、<span class="kbd">S</span> / <span class="kbd">↓</span> 格擋！';
-        }
-      }
-      const goTut = document.getElementById("guideGoTutBtn");
-      if (goTut) goTut.style.display = (isTutorial || isOnline) ? "none" : "inline-flex";
-      guidePaused = true;
-      document.getElementById("gameGuideModal").classList.add("show");
-    }
-    function closeGameGuideModal() {
-      localStorage.setItem("fencing_seen_guide_v1", "1");
-      guidePaused = false;
-      document.getElementById("gameGuideModal").classList.remove("show");
-    }
-    function goStartTutorialFromGuide() {
-      localStorage.setItem("fencing_seen_guide_v1", "1");
-      localStorage.setItem("fencing_match_config", JSON.stringify({
-        mode: "tutorial",
-        targetScore: 5,
-        p1Name: CFG.p1Name || "玩家 1",
-        p2Name: "🎓 擊劍教練"
-      }));
-      window.location.reload();
-    }
-
-    // 🎓 互動式新手訓練營引擎（3 關實戰：出劍 → 衝刺突襲 → 格擋反擊）
-    let tutStep = 1; // 1, 2, 3, 4(done)
+    // 🎓 互動式新手訓練營引擎（4 關實戰：出劍 → 衝刺突襲 → 格擋反擊 → 底線出界）
+    let tutStep = 1; // 1, 2, 3, 4, 5(done)
     let tutDashedInStep2 = false;
     let tutParriedInStep3 = false;
     let tutCoachTimer = 1.1;
@@ -1154,7 +1086,7 @@
       if (!isTutorial) { hud.classList.remove("show"); return; }
       hud.classList.add("show");
       const isTouch = (getDeviceMode() === "phone" || getDeviceMode() === "tablet");
-      [1, 2, 3].forEach(n => {
+      [1, 2, 3, 4].forEach(n => {
         const pill = document.getElementById("tutPill" + n);
         if (!pill) return;
         pill.classList.toggle("active", tutStep === n);
@@ -1177,12 +1109,15 @@
       } else if (tutStep === 3) {
         mEl.textContent = tutParriedInStep3
           ? "✨ 格擋成功！教練暈眩了，快按出劍反擊戳他！"
-          : "🎯 第 3 關：等教練喊出「要出劍了！」，按下「格擋」再反擊！";
+          : "🎯 第 3 關：看見教練頭上亮出紅色「！要揮劍了」，馬上按「格擋」再反擊！";
         sEl.textContent = isTouch
-          ? "操作提示：看到提示就按右邊「🛡️ 格擋」圈圈，冒火花後立刻按「⚔️ 出劍」反戳！"
-          : "操作提示：看到提示就按 S（或 ↓）格擋，冒火花後立刻按 W（或 ↑）出劍反戳！";
+          ? "操作提示：靜音也能玩！看到紅框警告就按「🛡️ 格擋」，冒火花後立刻按「⚔️ 出劍」反戳！"
+          : "操作提示：靜音也能玩！看到紅框警告就按 S（或 ↓）格擋，冒火花後立刻按 W（或 ↑）反戳！";
+      } else if (tutStep === 4) {
+        mEl.textContent = "🎯 第 4 關：持續往右逼近，把教練逼出右邊紅線（底線出界）！";
+        sEl.textContent = "規則重點：雙方只要有人退到場地底線外就會直接失 1 分！往右步步逼近（或衝刺）就能把教練逼出界！";
       } else {
-        mEl.textContent = "🎓 恭喜通過全部 3 關訓練！你已經是合格的軍刀劍客了！";
+        mEl.textContent = "🎓 恭喜通過全部 4 關訓練！你已經是合格的軍刀劍客了！";
         sEl.textContent = "";
       }
     }
@@ -1193,12 +1128,26 @@
       tutParriedInStep3 = false;
       tutCoachTimer = 1.0;
       tutCoachTelegraph = 0;
-      p1 = makePlayer("p1", stepNum === 2 ? Math.max(LAYOUT.leftBound + 110, LAYOUT.p1StartX - 110) : LAYOUT.p1StartX, 1);
-      p2 = makePlayer("p2", stepNum === 2 ? Math.min(LAYOUT.rightBound - 110, LAYOUT.p2StartX + 110) : LAYOUT.p2StartX, -1);
+      if (stepNum === 2) {
+        p1 = makePlayer("p1", Math.max(LAYOUT.leftBound + 110, LAYOUT.p1StartX - 110), 1);
+        p2 = makePlayer("p2", Math.min(LAYOUT.rightBound - 110, LAYOUT.p2StartX + 110), -1);
+      } else if (stepNum === 4) {
+        p1 = makePlayer("p1", LAYOUT.p1StartX + 70, 1);
+        p2 = makePlayer("p2", Math.min(LAYOUT.rightBound - 150, LAYOUT.p2StartX + 120), -1);
+      } else {
+        p1 = makePlayer("p1", LAYOUT.p1StartX, 1);
+        p2 = makePlayer("p2", LAYOUT.p2StartX, -1);
+      }
       rightOfWay = null; pendingHit = null; lightLeftOn = false; lightRightOn = false;
       phase = "playing"; phaseTimer = 0;
       refreshTutorialHud();
-      setBanner(stepNum === 1 ? "🎓 第 1 關開始：走過去戳教練！" : (stepNum === 2 ? "🎓 第 2 關：連點兩下向前衝刺！" : "🎓 第 3 關：準備格擋教練的攻擊！"));
+      const banners = {
+        1: "🎓 第 1 關開始：走過去戳教練！",
+        2: "🎓 第 2 關：連點兩下向前衝刺！",
+        3: "🎓 第 3 關：看教練頭上紅框警告按格擋！",
+        4: "🎓 第 4 關：往右把教練逼出紅色底線！"
+      };
+      setBanner(banners[stepNum] || "");
     }
 
     function restartTutorial() {
@@ -1224,7 +1173,6 @@
     function updateTutorialCoach(dt) {
       const dist = p2.x - p1.x;
       if (tutStep === 1 || tutStep === 2) {
-        // 溫馴木樁教練：保持適當距離等你來戳
         if (dist > 340) return -0.35;
         if (dist < 130) return 0.25;
         return 0;
@@ -1243,10 +1191,16 @@
         if (dist < 115) return 0.45;
         tutCoachTimer -= dt;
         if (tutCoachTimer <= 0 && p2.state === "idle") {
-          tutCoachTelegraph = 0.48;
+          tutCoachTelegraph = 0.56;
           sfxWhistle();
           setBanner("⚠️ 教練要揮劍了！快按「格擋」！");
         }
+      }
+      if (tutStep === 4) {
+        // 教練會緊張後退，讓你體驗把對手逼出底線！
+        if (dist < 245) return 0.72;
+        if (dist > 360) return -0.25;
+        return 0;
       }
       return 0;
     }
@@ -1254,15 +1208,15 @@
     function advanceTutorialAfterSuccess(msg) {
       sfxHit();
       lightLeftOn = true; lightRightOn = false;
-      scores.p1 = Math.min(3, tutStep);
+      scores.p1 = Math.min(4, tutStep);
       setBanner(msg);
-      if (tutStep < 3) {
+      if (tutStep < 4) {
         phase = "roundOver";
-        phaseTimer = 1.5;
+        phaseTimer = 1.65;
         tutStep++;
         refreshTutorialHud();
       } else {
-        tutStep = 4;
+        tutStep = 5;
         matchEnded = true;
         phase = "roundOver";
         refreshTutorialHud();
@@ -1274,6 +1228,93 @@
           document.getElementById("tutorialClearModal").classList.add("show");
         }, 700);
       }
+    }
+
+    // 訓練營專屬畫面視覺提示（第 3 關靜音也能看懂的揮劍警告、第 4 關底線紅線提示）
+    function drawTutorialOverlays() {
+      if (!isTutorial) return;
+      ctx.save();
+
+      // 第 3 關：教練頭上醒目閃爍「！即將出劍，快按格擋！」視覺警告＋劍身紅光圈
+      if (tutStep === 3 && tutCoachTelegraph > 0 && phase === "playing") {
+        const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 45);
+        const cx = p2.x;
+        const cy = LAYOUT.floorY - LAYOUT.fencerSize - 46;
+
+        // 教練周圍閃爍紅色預警圓圈
+        ctx.save();
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.82)";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(p2.x - 18, LAYOUT.floorY - 95, 58 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 醒目手繪漫畫感「！快按格擋！」警告氣泡
+        const bw = 204, bh = 44;
+        const bx = Math.max(16, Math.min(W - bw - 16, cx - bw / 2));
+        const by = Math.max(16, cy - bh / 2);
+        ctx.fillStyle = "#fee2e2";
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // 底部小箭頭指向教練
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, by + bh);
+        ctx.lineTo(cx + 8, by + bh);
+        ctx.lineTo(cx, by + bh + 11);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#991b1b";
+        ctx.font = '900 18px "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("❗ 要揮劍了！快按格擋！", bx + bw / 2, by + bh / 2 + 1);
+      }
+
+      // 第 4 關：左右底線醒目紅線與標語，讓玩家一眼看懂出界即失分
+      if (tutStep === 4) {
+        const alpha = 0.72 + 0.25 * Math.sin(performance.now() / 160);
+        ctx.strokeStyle = `rgba(220, 38, 38, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 7]);
+        ctx.beginPath();
+        ctx.moveTo(LAYOUT.leftBound, 150);
+        ctx.lineTo(LAYOUT.leftBound, LAYOUT.floorY + 85);
+        ctx.moveTo(LAYOUT.rightBound, 150);
+        ctx.lineTo(LAYOUT.rightBound, LAYOUT.floorY + 85);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const drawBoundTag = (x, text, alignLeft) => {
+          const tw = 172, th = 34;
+          const tx = alignLeft ? Math.max(12, x + 8) : Math.min(W - tw - 12, x - tw - 8);
+          const ty = 158;
+          ctx.fillStyle = "#fef2f2";
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.roundRect(tx, ty, tw, th, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#991b1b";
+          ctx.font = '900 14px "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, tx + tw / 2, ty + th / 2 + 1);
+        };
+        drawBoundTag(LAYOUT.leftBound, "🚧 底線（踩出失 1 分）", true);
+        drawBoundTag(LAYOUT.rightBound, "🎯 把教練逼出這條線！", false);
+      }
+
+      ctx.restore();
     }
 
     // PeerJS 線上開房（含三層斷線偵測：離場秒通知 + WebRTC 狀態 + 心跳逾時）
@@ -1675,8 +1716,23 @@
     }
     function checkCombat() {
       if (isTutorial) {
-        if (p1.x < LAYOUT.leftBound + 10) p1.x = LAYOUT.leftBound + 10;
-        if (p2.x > LAYOUT.rightBound - 10) p2.x = LAYOUT.rightBound - 10;
+        if (tutStep === 4) {
+          if (p1.x < LAYOUT.leftBound) {
+            sfxWhistle();
+            lightLeftOn = false; lightRightOn = true;
+            p1.x = LAYOUT.p1StartX + 70; p2.x = Math.min(LAYOUT.rightBound - 150, LAYOUT.p2StartX + 120);
+            p1.state = "idle"; p2.state = "idle";
+            setBanner("🚧 哎呀！你自己踩出左邊底線了！實戰會直接送對手 1 分喔～試著往右逼退教練！");
+            return;
+          }
+          if (p2.x > LAYOUT.rightBound) {
+            advanceTutorialAfterSuccess("🎉 第 4 關通過！把對手逼出底線也能直接得分（自己踩出也會失分喔）！");
+            return;
+          }
+        } else {
+          if (p1.x < LAYOUT.leftBound + 10) p1.x = LAYOUT.leftBound + 10;
+          if (p2.x > LAYOUT.rightBound - 10) p2.x = LAYOUT.rightBound - 10;
+        }
         if (p2.x - p1.x < 70) { const m = (p1.x + p2.x) / 2; p1.x = m - 35; p2.x = m + 35; }
         const p1H = p1.state === "active" && !p1.hitRegistered && overlap(getBladeBox(p1), getBodyBox(p2));
         const p2H = p2.state === "active" && !p2.hitRegistered && overlap(getBladeBox(p2), getBodyBox(p1));
@@ -1697,7 +1753,11 @@
             else { sfxWhistle(); setBanner("💡 先連點兩下「往前移動」使出衝刺，再出劍戳教練喔！"); }
           } else if (tutStep === 3) {
             if (tutParriedInStep3) advanceTutorialAfterSuccess("🎉 第 3 關通過！格擋反擊大師誕生！");
-            else { sfxWhistle(); setBanner("💡 這關要先等教練揮劍時按「格擋」，擋下後再反擊喔！"); }
+            else { sfxWhistle(); setBanner("💡 這關要先等教練頭上亮紅框警告時按「格擋」，擋下後再反擊喔！"); }
+          } else if (tutStep === 4) {
+            sfxWhistle();
+            p2.x += 55;
+            setBanner("💡 這關不用出劍喔！繼續往右走把教練逼出右邊紅線！");
           }
           return;
         }
@@ -1706,7 +1766,7 @@
           p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX;
           p1.state = "idle"; p2.state = "idle";
           tutCoachTimer = 1.1; tutCoachTelegraph = 0;
-          setBanner("😆 被教練戳到了！沒關係再來一次，聽到哨聲就按「格擋」！");
+          setBanner("😆 被教練戳到了！沒關係再來一次，看到頭上紅框警告就按「格擋」！");
           return;
         }
         return;
@@ -2285,7 +2345,7 @@
       }
       ctx.clearRect(0, 0, W, H); drawBackground(); drawScoringMachine();
       p1.trails.forEach(t => drawFencer(p1, t.x, t.alpha)); p2.trails.forEach(t => drawFencer(p2, t.x, t.alpha));
-      drawFencer(p1, p1.x, 1); drawFencer(p2, p2.x, 1); drawSparks(dt);
+      drawFencer(p1, p1.x, 1); drawFencer(p2, p2.x, 1); drawSparks(dt); drawTutorialOverlays();
       if (editorMode) drawEditorGuides();
       requestAnimationFrame(loop);
     }
@@ -2587,9 +2647,6 @@
       setupTutorialStage(1);
     } else {
       resetMatch();
-      if (!isOnline && !localStorage.getItem("fencing_seen_guide_v1")) {
-        openGameGuideModal();
-      }
     }
     initOnlineMultiplayer();
     requestAnimationFrame(loop);

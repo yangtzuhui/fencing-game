@@ -255,9 +255,8 @@
     <div id="secPlay" class="card" data-uid="lobby_play_card" data-edit-pos="playCard">
       <h2 data-uid="lobby_mode_heading" data-edit-text="modeHeading">選擇遊玩模式（全模式皆為 5 分制決戰）</h2>
       <div class="tutorial-bar" data-uid="lobby_tutorial_bar">
-        <span class="tutorial-bar-label">🌱 第一次玩軍刀擊劍嗎？10 秒看懂規則或直接進場練手感！</span>
-        <button type="button" class="btn-outline" style="padding:7px 13px; font-size:13px;" onclick="openGuideModal()">📖 10 秒玩法小卡</button>
-        <button type="button" class="btn-gold" style="padding:7px 14px; font-size:13px;" onclick="startTutorialGame()">🎓 互動新手訓練營</button>
+        <span class="tutorial-bar-label">🌱 第一次玩軍刀擊劍嗎？進場 4 關實戰，30 秒學會出劍、衝刺、格擋與底線規則！</span>
+        <button type="button" class="btn-gold" style="padding:7px 16px; font-size:13px;" onclick="startTutorialGame()">🎓 進入新手訓練營</button>
       </div>
       <div class="mode-grid">
         <div id="modeAi" class="mode-card active" data-uid="lobby_mode_ai" onclick="selectMode('ai')">
@@ -395,42 +394,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 📖 10 秒手繪玩法小卡彈窗 -->
-  <div id="guideModal" class="guide-modal-bg" onclick="if(event.target===this) closeGuideModal()">
-    <div class="guide-modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-        <h2 style="margin:0; font-size:20px;">📖 10 秒看懂《戳戳大對決》</h2>
-        <button type="button" class="btn-outline" style="padding:4px 10px; font-size:13px;" onclick="closeGuideModal()">✕</button>
-      </div>
-      <div class="guide-step">
-        <div class="guide-step-ico">🎮</div>
-        <div>
-          <h4>1. 基本操作（已自動對應你的裝置）</h4>
-          <p id="guideControlsDesc">載入中...</p>
-        </div>
-      </div>
-      <div class="guide-step" style="background:#fffbeb; border-color:#ca8a04;">
-        <div class="guide-step-ico">⚡</div>
-        <div>
-          <h4>2. 攻擊權與雙燈判定（軍刀靈魂規則！）</h4>
-          <p>誰先往前衝刺或先揮劍，頭上就會亮起橘色 <strong>「攻擊權」</strong> 箭頭。雙方同時戳到（紅綠雙燈）時，由<strong>擁有攻擊權</strong>的一方得分；完全同時出劍則重打！</p>
-        </div>
-      </div>
-      <div class="guide-step" style="background:#eff6ff; border-color:#2563eb;">
-        <div class="guide-step-ico">🛡️</div>
-        <div>
-          <h4>3. 格擋反擊＆底線出界</h4>
-          <p>對手出劍的瞬間按 <strong>「格擋」</strong>，會冒出火花震暈對手並<strong>搶走攻擊權</strong>，馬上出劍就能反戳！另外被逼退踩出底線也會直接送對手 1 分喔。</p>
-        </div>
-      </div>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
-        <button type="button" class="btn-gold" style="padding:10px 18px;" onclick="closeGuideModal(); startTutorialGame();">🎓 去 30 秒互動訓練營試玩</button>
-        <button type="button" class="btn-green" style="padding:10px 22px;" onclick="closeGuideModal()">✅ 我懂了！</button>
-      </div>
-    </div>
-  </div>
-
   <script src="config.js?v=8.1"></script>
   <script src="titles.js?v=10.4"></script>
   <script src="admin_editor.js"></script>
@@ -532,22 +495,6 @@
       }
     }
 
-    function openGuideModal() {
-      const dev = getDeviceMode();
-      const el = document.getElementById("guideControlsDesc");
-      if (el) {
-        if (dev === "phone" || dev === "tablet") {
-          el.innerHTML = '左邊 <strong>◀ / ▶</strong> 移動，<strong>連點兩下</strong>可無冷卻衝刺或急退；右邊圓鈕 <strong>⚔️ 出劍</strong> 刺擊、<strong>🛡️ 格擋</strong> 擋下對手攻擊！';
-        } else {
-          el.innerHTML = '<span class="kbd">A</span> / <span class="kbd">D</span>（或方向鍵）移動，<strong>連按兩下</strong>無冷卻衝刺／急退；<span class="kbd">W</span> / <span class="kbd">↑</span> 出劍、<span class="kbd">S</span> / <span class="kbd">↓</span> 格擋！';
-        }
-      }
-      document.getElementById("guideModal").classList.add("show");
-    }
-    function closeGuideModal() {
-      localStorage.setItem("fencing_seen_guide_v1", "1");
-      document.getElementById("guideModal").classList.remove("show");
-    }
     function startTutorialGame() {
       const p1 = document.getElementById("p1Name").value.trim() || "玩家 1";
       localStorage.setItem("fencing_match_config", JSON.stringify({
