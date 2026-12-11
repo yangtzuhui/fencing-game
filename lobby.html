@@ -6,8 +6,13 @@
   <title>戳戳大對決｜主選單（三種模式、好友、計分榜）</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet" />
   <style>
+    @font-face {
+      font-family: "JasonHandwriting1";
+      src: url("https://cdn.jsdelivr.net/gh/max32002/JasonHandWritingFonts@20240409/webfont/JasonHandwriting1-Regular.woff2") format("woff2");
+      font-display: swap;
+    }
     :root {
       --card: rgba(255, 255, 255, 0.95);
       --border: #3f3f46;
@@ -20,11 +25,11 @@
     }
         * { box-sizing: border-box; }
     body, button, input, select, textarea, .btn-link, .kbd, .timer, .room-code-big {
-      font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif;
+      font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif;
     }
     body {
       margin: 0;
-      font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif;
+      font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif;
       background: #fdfcf8;
       color: var(--text);
       min-height: 100vh;
@@ -146,7 +151,7 @@
     .lose { color: #dc2626; font-weight: 800; }
     .kbd {
       display: inline-block; padding: 2px 6px; border-radius: 5px;
-      background: #ffffff; border: 1.5px solid #3f3f46; font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif; font-size: 12px;
+      background: #ffffff; border: 1.5px solid #3f3f46; font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif; font-size: 12px;
       box-shadow: 1px 1px 0 #3f3f46;
     }
     .ai-diff-box {

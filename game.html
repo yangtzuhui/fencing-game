@@ -6,13 +6,18 @@
   <title>戳戳大對決｜手繪對戰場地（5 分制）</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet" />
   <style>
+    @font-face {
+      font-family: "JasonHandwriting1";
+      src: url("https://cdn.jsdelivr.net/gh/max32002/JasonHandWritingFonts@20240409/webfont/JasonHandwriting1-Regular.woff2") format("woff2");
+      font-display: swap;
+    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body, button, input, select, textarea, .btn-link, .kbd, .timer, .room-code-big { font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif; }
+    body, button, input, select, textarea, .btn-link, .kbd, .timer, .room-code-big { font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif; }
     body {
       margin: 0;
-      font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif;
+      font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif;
       background: #fdfcf8;
       color: #18181b;
       display: flex;
@@ -47,7 +52,7 @@
       display: flex; align-items: center; gap: 14px; font-size: 14px;
       box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.16);
     }
-    .timer { font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif; font-size: 18px; font-weight: 900; color: #b45309; }
+    .timer { font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif; font-size: 18px; font-weight: 900; color: #b45309; }
     .device-switch {
       display: inline-flex; align-items: center; gap: 4px;
       background: #ffffff; border: 2px solid #3f3f46;
@@ -385,7 +390,7 @@
     .kbd {
       display: inline-block; padding: 2px 6px; border-radius: 5px;
       background: #ffffff; border: 1.5px solid #3f3f46; color: #18181b;
-      font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif; font-size: 12px; box-shadow: 1px 1px 0 #3f3f46;
+      font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif; font-size: 12px; box-shadow: 1px 1px 0 #3f3f46;
     }
     button, .btn-link {
       padding: 8px 14px;
@@ -461,7 +466,7 @@
     .dual-stats { font-size: 11px; font-weight: 800; color: #52525b; }
     .dual-titles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 2px; }
     .room-code-big {
-      font-family: "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif; font-size: 46px; font-weight: 900;
+      font-family: "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif; font-size: 46px; font-weight: 900;
       letter-spacing: 10px; color: #b45309;
       background: #fef9c3; border: 2px dashed #ca8a04;
       border-radius: 12px; padding: 14px 10px; margin: 14px 0;
@@ -1376,7 +1381,7 @@
       } else {
         ctx.save();
         ctx.fillStyle = color;
-        ctx.font = `900 ${Math.round(box.h * 0.82)}px "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif`;
+        ctx.font = `900 ${Math.round(box.h * 0.82)}px "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(String(c), box.x + box.w / 2, box.y + box.h / 2 + 2);
@@ -1465,7 +1470,7 @@
           sketchLine(xPos - 10, ay - 10, xPos, ay, 402, "#d97706", 2.6);
           sketchLine(xPos + 10, ay - 10, xPos, ay, 403, "#d97706", 2.6);
           ctx.fillStyle = "#b45309";
-          ctx.font = '700 14px "Patrick Hand", "LXGW WenKai TC", "Chalkboard SE", cursive, sans-serif';
+          ctx.font = '700 14px "JasonHandwriting1", "Yomogi", "Chalkboard SE", cursive, sans-serif';
           ctx.textAlign = "center";
           ctx.fillText("攻擊權", xPos, ay - 32);
         }
