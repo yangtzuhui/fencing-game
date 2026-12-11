@@ -1962,9 +1962,14 @@
           : [];
 
         lastUnlockedTitles = p1Titles;
-        if (typeof saveLocalTitles === "function") {
-          if (p1Titles.length) saveLocalTitles(CFG.p1Name, p1Titles);
-          if (p2Titles.length) saveLocalTitles(CFG.p2Name, p2Titles);
+        const u2p = getLoggedUser();
+        if (typeof saveLocalTitles === "function" && p1Titles.length) {
+          if (u2p && u2p.username) {
+            saveLocalTitles(u2p.username, p1Titles);
+            if (u2p.nickname) saveLocalTitles(u2p.nickname, p1Titles);
+          } else {
+            saveLocalTitles("__local_guest__", p1Titles);
+          }
         }
 
         const renderSide = (name, isWin, band, score, stats, titles, sideLabel) => {
@@ -2038,10 +2043,13 @@
         : [];
 
       const user = getLoggedUser();
-      const titleOwner = (user && user.nickname) ? user.nickname : myName;
       if (lastUnlockedTitles.length > 0 && typeof saveLocalTitles === "function") {
-        saveLocalTitles(titleOwner, lastUnlockedTitles);
-        if (myName !== titleOwner) saveLocalTitles(myName, lastUnlockedTitles);
+        if (user && user.username) {
+          saveLocalTitles(user.username, lastUnlockedTitles);
+          if (user.nickname) saveLocalTitles(user.nickname, lastUnlockedTitles);
+        } else {
+          saveLocalTitles("__local_guest__", lastUnlockedTitles);
+        }
       }
 
       if (tw && tl) {

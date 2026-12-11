@@ -510,16 +510,21 @@
       const sumEl = document.getElementById("myTitleSummary");
       const grid = document.getElementById("myTitleGrid");
       const user = getLoggedUser();
-      const p1InputVal = (document.getElementById("p1Name")?.value || "").trim();
-      const myNames = [user?.nickname, user?.username, p1InputVal || "玩家 1"].filter(Boolean);
+      let unlockedSet = new Set();
 
-      sumEl.textContent = "正在同步你的雲端與本機稱號...";
-      const records = await ensureAllRecordsLoaded(force);
-      const cloudIds = collectPlayerTitleIdsFromRecords(records, myNames);
-      const localIds = myNames.flatMap(n => getLocalTitles(n));
-      const unlockedSet = new Set([...cloudIds, ...localIds]);
-
-      sumEl.innerHTML = `目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號（贏完比賽記得按「💾 儲存戰績與稱號」，好友就能在好友名單看到你的稱號喔！）`;
+      if (!user) {
+        // 訪客模式：絕不讀取雲端「玩家 1」共用紀錄，只顯示這台裝置自己打出的本機稱號
+        unlockedSet = new Set(getLocalTitles("__local_guest__"));
+        sumEl.innerHTML = `👤 <strong>訪客模式（僅限本機暫存，不與其他訪客共享）</strong>：這台裝置目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號。<button class="btn-blue" style="padding:3px 10px; font-size:12px; margin-left:6px;" onclick="switchAccount()">登入帳號永久保存</button>`;
+      } else {
+        const myNames = [user.nickname, user.username].filter(Boolean);
+        sumEl.textContent = "正在同步你的雲端與本機稱號...";
+        const records = await ensureAllRecordsLoaded(force);
+        const cloudIds = collectPlayerTitleIdsFromRecords(records, myNames);
+        const localIds = myNames.flatMap(n => getLocalTitles(n));
+        unlockedSet = new Set([...cloudIds, ...localIds]);
+        sumEl.innerHTML = `目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號（贏完比賽記得按「💾 儲存戰績與稱號」，好友就能在好友名單看到你的稱號喔！）`;
+      }
 
       grid.innerHTML = TITLE_CATALOG.map(t => {
         const has = unlockedSet.has(t.id);
