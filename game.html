@@ -414,6 +414,32 @@
       border: 2px solid #52525b; background: #ffffff; color: #18181b;
       font-size: 14px; margin: 12px 0;
     }
+    .fx-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 35; display: none;
+    }
+    .fx-canvas.show { display: block; }
+    .modal.modal-win { border-color: #ca8a04; background: #fffef5; box-shadow: 7px 7px 0 rgba(202, 138, 4, 0.28); }
+    .modal.modal-lose { border-color: #52525b; background: #fafaf9; box-shadow: 7px 7px 0 rgba(82, 82, 91, 0.28); }
+    .end-mascot { margin: 0 auto 6px; display: flex; justify-content: center; }
+    .end-quote {
+      font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 10px;
+      margin: 6px 0 10px; display: inline-block;
+    }
+    .end-quote.win { background: #fef9c3; color: #854d0e; border: 1.5px dashed #ca8a04; }
+    .end-quote.lose { background: #f4f4f5; color: #3f3f46; border: 1.5px dashed #71717a; }
+    .end-stats {
+      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; font-weight: 800; color: #3f3f46;
+      background: #ffffff; border: 1.5px solid #d4d4d8; border-radius: 10px;
+      padding: 6px 10px; margin: 8px 0;
+    }
+    .end-titles-wrap {
+      margin: 10px 0 6px; padding: 10px; border-radius: 12px;
+      background: #fffbeb; border: 1.5px dashed #d97706; text-align: left;
+    }
+    .end-titles-wrap.hidden { display: none; }
+    .end-titles-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .room-code-big {
       font-family: monospace; font-size: 46px; font-weight: 900;
       letter-spacing: 10px; color: #b45309;
@@ -625,15 +651,25 @@
     </div>
   </div>
 
+  <!-- 勝利彩帶 / 戰敗落葉手繪特效層 -->
+  <canvas id="fxCanvas" class="fx-canvas"></canvas>
+
   <!-- 賽後結算彈窗 -->
   <div id="endModal" class="modal-bg">
-    <div class="modal" data-uid="end_modal_box">
-      <h2 id="endTitle" data-uid="end_title" style="margin:0 0 8px;">比賽結束！</h2>
-      <p id="endSummary" data-uid="end_summary" style="color:#52525b; margin:6px 0 12px; font-weight:700;"></p>
+    <div id="endModalCard" class="modal" data-uid="end_modal_box">
+      <div id="endMascot" class="end-mascot" data-uid="end_mascot"></div>
+      <h2 id="endTitle" data-uid="end_title" style="margin:0 0 4px;">比賽結束！</h2>
+      <div id="endQuote" class="end-quote win" data-uid="end_quote"></div>
+      <p id="endSummary" data-uid="end_summary" style="color:#52525b; margin:4px 0 6px; font-weight:700; font-size:14px;"></p>
+      <div id="endStats" class="end-stats" data-uid="end_stats"></div>
+      <div id="endTitlesWrap" class="end-titles-wrap hidden">
+        <div style="font-size:12px; font-weight:900; color:#92400e;">🏅 本場解鎖稱號／彩蛋（按儲存即可同步給好友看！）：</div>
+        <div id="endTitlesList" class="end-titles-list"></div>
+      </div>
       <input id="postNote" data-uid="end_note_inp" type="text" placeholder="寫一句賽後備註（選填）" />
-      <div id="saveStatus" style="font-size:13px; min-height:22px; margin-bottom:12px; font-weight:700;"></div>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button id="saveBtn" class="btn-green" data-uid="end_save_btn" onclick="saveMatchRecord()">💾 儲存戰績到 Google 試算表</button>
+      <div id="saveStatus" style="font-size:13px; min-height:22px; margin-bottom:10px; font-weight:700;"></div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button id="saveBtn" class="btn-green" data-uid="end_save_btn" onclick="saveMatchRecord()">💾 儲存戰績與稱號</button>
         <button id="rematchBtn" data-uid="end_rematch_btn" onclick="requestResetMatch()">🔄 再打一場</button>
         <a id="boardBtn" class="btn-link btn-gold" data-uid="end_board_btn" href="lobby.html?tab=board">🏆 看計分榜</a>
         <a id="backHomeBtn" class="btn-link" data-uid="end_back_home" href="lobby.html">🏠 回到主畫面</a>
@@ -643,6 +679,7 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="config.js?v=8.1"></script>
+  <script src="titles.js?v=9"></script>
   <script src="layout.js"></script>
   <script src="admin_editor.js"></script>
   <script>
@@ -768,6 +805,12 @@
     const sfxHit = () => playTone(520, 0.26, "sawtooth", 0.16);
     const sfxDash = () => playTone(260, 0.08, "sine", 0.09);
     const sfxWhistle = () => playTone(880, 0.16, "sine", 0.12);
+    const sfxVictory = () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, i === 3 ? 0.42 : 0.16, "triangle", 0.2), i * 115));
+    };
+    const sfxDefeat = () => {
+      [293.66, 277.18, 261.63, 246.94].forEach((f, i) => setTimeout(() => playTone(f, i === 3 ? 0.52 : 0.2, "sawtooth", 0.12), i * 210));
+    };
 
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -849,6 +892,9 @@
     }
 
     let scores = { p1: 0, p2: 0 };
+    function makeEmptyStats() { return { parries: 0, dashes: 0, attacks: 0, ringOutsCaused: 0, ringOutsSelf: 0, doubleLights: 0 }; }
+    let matchStats = { p1: makeEmptyStats(), p2: makeEmptyStats() };
+    let lastUnlockedTitles = [];
     let matchElapsed = 0, matchEnded = false, recordSaved = false;
     let phase = "countdown", phaseTimer = 1.25, bannerText = "預備...";
     let rightOfWay = null, sparks = [], pendingHit = null;
@@ -875,6 +921,9 @@
     }
     function resetMatch() {
       scores = { p1: 0, p2: 0 }; matchElapsed = 0; matchEnded = false; recordSaved = false;
+      matchStats = { p1: makeEmptyStats(), p2: makeEmptyStats() };
+      lastUnlockedTitles = [];
+      stopEndFx();
       document.getElementById("timerDisplay").textContent = "00.0s";
       document.getElementById("endModal").classList.remove("show");
       document.getElementById("saveBtn").disabled = false;
@@ -937,7 +986,7 @@
           conn.on("open", () => conn.send({ type: "hello", name: CFG.p2Name }));
           conn.on("data", msg => {
             if (msg.type === "welcome") { CFG.p1Name = msg.hostName || "房主 1P"; refreshNameLabels(); onlineReady = true; modal.classList.remove("show"); }
-            else if (msg.type === "resetUI") { document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; recordSaved = false; matchEnded = false; }
+            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; recordSaved = false; matchEnded = false; }
             else if (msg.type === "state") applyHostState(msg);
           });
           conn.on("close", () => { onlineReady = false; setBanner("⚠️ 房主已關閉房間"); });
@@ -958,7 +1007,7 @@
     function applyHostState(st) {
       p1.x = st.p1.x; p1.state = st.p1.state; p1.dashTimer = st.p1.dashTimer;
       p2.x = st.p2.x; p2.state = st.p2.state; p2.dashTimer = st.p2.dashTimer;
-      scores = st.scores; matchElapsed = st.matchElapsed;
+      scores = st.scores; matchElapsed = st.matchElapsed; if (st.matchStats) matchStats = st.matchStats;
       document.getElementById("timerDisplay").textContent = matchElapsed.toFixed(1) + "s";
       rightOfWay = st.rightOfWay; lightLeftOn = st.lightLeftOn; lightRightOn = st.lightRightOn;
       setBanner(st.bannerText);
@@ -973,12 +1022,12 @@
     const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 280;
     function triggerDash(p, dir) {
       if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state === "stunned" || p.state === "startup" || p.state === "active") return;
-      p.dashDir = dir; p.dashTimer = 0.16; sfxDash(); lastSfxToSend = "dash";
+      p.dashDir = dir; p.dashTimer = 0.16; matchStats[p.id].dashes++; sfxDash(); lastSfxToSend = "dash";
       if (dir === p.facing && !rightOfWay) rightOfWay = p.id;
     }
     function triggerAttack(p) {
       if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state !== "idle") return;
-      p.state = "startup"; p.stateTimer = 0.11; p.attackStartTime = performance.now(); p.hitRegistered = false;
+      p.state = "startup"; p.stateTimer = 0.11; p.attackStartTime = performance.now(); p.hitRegistered = false; matchStats[p.id].attacks++;
       if (!rightOfWay) rightOfWay = p.id;
     }
     function triggerParry(p) {
@@ -1164,18 +1213,19 @@
       else { phase = "roundOver"; phaseTimer = 1.45; }
     }
     function checkCombat() {
-      if (p1.x < LAYOUT.leftBound) { awardPoint("p2", `踩出底線！${CFG.p2Name} 得 1 分`, false, true); return; }
-      if (p2.x > LAYOUT.rightBound) { awardPoint("p1", `踩出底線！${CFG.p1Name} 得 1 分`, true, false); return; }
+      if (p1.x < LAYOUT.leftBound) { matchStats.p1.ringOutsSelf++; matchStats.p2.ringOutsCaused++; awardPoint("p2", `踩出底線！${CFG.p2Name} 得 1 分`, false, true); return; }
+      if (p2.x > LAYOUT.rightBound) { matchStats.p2.ringOutsSelf++; matchStats.p1.ringOutsCaused++; awardPoint("p1", `踩出底線！${CFG.p1Name} 得 1 分`, true, false); return; }
       if (p2.x - p1.x < 70) { const m = (p1.x + p2.x) / 2; p1.x = m - 35; p2.x = m + 35; }
       const p1H = p1.state === "active" && !p1.hitRegistered && overlap(getBladeBox(p1), getBodyBox(p2));
       const p2H = p2.state === "active" && !p2.hitRegistered && overlap(getBladeBox(p2), getBodyBox(p1));
-      if (p1H && p2.state === "parry") { p1.hitRegistered = true; p1.state = "stunned"; p1.stateTimer = 0.42; p2.state = "idle"; p2.stateTimer = 0; rightOfWay = "p2"; spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 105); sfxParry(); lastSfxToSend = "parry"; setBanner(`✨ ${CFG.p2Name} 格擋成功！攻擊權轉移！`); return; }
-      if (p2H && p1.state === "parry") { p2.hitRegistered = true; p2.state = "stunned"; p2.stateTimer = 0.42; p1.state = "idle"; p1.stateTimer = 0; rightOfWay = "p1"; spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 105); sfxParry(); lastSfxToSend = "parry"; setBanner(`✨ ${CFG.p1Name} 格擋成功！攻擊權轉移！`); return; }
+      if (p1H && p2.state === "parry") { matchStats.p2.parries++; p1.hitRegistered = true; p1.state = "stunned"; p1.stateTimer = 0.42; p2.state = "idle"; p2.stateTimer = 0; rightOfWay = "p2"; spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 105); sfxParry(); lastSfxToSend = "parry"; setBanner(`✨ ${CFG.p2Name} 格擋成功！攻擊權轉移！`); return; }
+      if (p2H && p1.state === "parry") { matchStats.p1.parries++; p2.hitRegistered = true; p2.state = "stunned"; p2.stateTimer = 0.42; p1.state = "idle"; p1.stateTimer = 0; rightOfWay = "p1"; spawnSparks((p1.x + p2.x) / 2, LAYOUT.floorY - 105); sfxParry(); lastSfxToSend = "parry"; setBanner(`✨ ${CFG.p1Name} 格擋成功！攻擊權轉移！`); return; }
       const now = performance.now();
       if (p1H) { p1.hitRegistered = true; if (!pendingHit) pendingHit = { p1: true, p2: false, time: now }; else pendingHit.p1 = true; }
       if (p2H) { p2.hitRegistered = true; if (!pendingHit) pendingHit = { p1: false, p2: true, time: now }; else pendingHit.p2 = true; }
       if (pendingHit && (now - pendingHit.time > 85 || (pendingHit.p1 && pendingHit.p2))) {
         if (pendingHit.p1 && pendingHit.p2) {
+          matchStats.p1.doubleLights++; matchStats.p2.doubleLights++;
           const diff = Math.abs(p1.attackStartTime - p2.attackStartTime);
           if (diff < 80) awardPoint(null, "⚡ 雙方雙燈同時出劍！重打", true, true);
           else if (rightOfWay === "p1") awardPoint("p1", `⚔️ 雙燈！${CFG.p1Name} 擁有攻擊權得分！`, true, true);
@@ -1725,7 +1775,7 @@
         netSyncAccum += dt;
         if (netSyncAccum >= 0.033 || lastSfxToSend) {
           netSyncAccum = 0;
-          peerConn.send({ type: "state", p1: { x: p1.x, state: p1.state, dashTimer: p1.dashTimer }, p2: { x: p2.x, state: p2.state, dashTimer: p2.dashTimer }, scores, matchElapsed, rightOfWay, lightLeftOn, lightRightOn, bannerText, matchEnded, sfx: lastSfxToSend });
+          peerConn.send({ type: "state", p1: { x: p1.x, state: p1.state, dashTimer: p1.dashTimer }, p2: { x: p2.x, state: p2.state, dashTimer: p2.dashTimer }, scores, matchElapsed, matchStats, rightOfWay, lightLeftOn, lightRightOn, bannerText, matchEnded, sfx: lastSfxToSend });
           lastSfxToSend = "";
         }
       }
@@ -1736,26 +1786,215 @@
       requestAnimationFrame(loop);
     }
 
+    // 手繪彩帶（勝利）與落葉小雲（戰敗）特效動畫
+    let fxAnimId = null;
+    function stopEndFx() {
+      if (fxAnimId) { cancelAnimationFrame(fxAnimId); fxAnimId = null; }
+      const c = document.getElementById("fxCanvas");
+      if (c) { c.classList.remove("show"); c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+    }
+    function startEndFx(isWin) {
+      stopEndFx();
+      const c = document.getElementById("fxCanvas");
+      c.width = window.innerWidth; c.height = window.innerHeight;
+      c.classList.add("show");
+      const fctx = c.getContext("2d");
+      const palette = isWin ? ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"] : ["#71717a", "#a1a1aa", "#94a3b8", "#52525b"];
+      const count = isWin ? 64 : 26;
+      const parts = Array.from({ length: count }, () => ({
+        x: Math.random() * c.width,
+        y: -20 - Math.random() * c.height * 0.6,
+        vx: (Math.random() - 0.5) * (isWin ? 90 : 45),
+        vy: (isWin ? 110 : 55) + Math.random() * (isWin ? 130 : 50),
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 4,
+        sz: (isWin ? 7 : 9) + Math.random() * 7,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        shape: isWin ? (Math.random() < 0.4 ? "star" : "ribbon") : "leaf"
+      }));
+      let prev = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+        fctx.clearRect(0, 0, c.width, c.height);
+        parts.forEach(p => {
+          p.x += p.vx * dt + Math.sin(now / 400 + p.rot) * (isWin ? 0.5 : 0.9);
+          p.y += p.vy * dt;
+          p.rot += p.vr * dt;
+          if (p.y > c.height + 30) { p.y = -20; p.x = Math.random() * c.width; }
+          fctx.save();
+          fctx.translate(p.x, p.y);
+          fctx.rotate(p.rot);
+          fctx.fillStyle = p.color;
+          fctx.strokeStyle = "#3f3f46";
+          fctx.lineWidth = 1.4;
+          if (p.shape === "ribbon") {
+            fctx.fillRect(-p.sz / 2, -p.sz / 4, p.sz, p.sz / 2);
+            fctx.strokeRect(-p.sz / 2, -p.sz / 4, p.sz, p.sz / 2);
+          } else if (p.shape === "star") {
+            fctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+              const px = Math.cos(a) * p.sz * 0.7, py = Math.sin(a) * p.sz * 0.7;
+              if (i === 0) fctx.moveTo(px, py); else fctx.lineTo(px, py);
+            }
+            fctx.closePath(); fctx.fill(); fctx.stroke();
+          } else {
+            fctx.beginPath();
+            fctx.ellipse(0, 0, p.sz * 0.7, p.sz * 0.32, 0, 0, Math.PI * 2);
+            fctx.fill(); fctx.stroke();
+          }
+          fctx.restore();
+        });
+        fxAnimId = requestAnimationFrame(tick);
+      }
+      fxAnimId = requestAnimationFrame(tick);
+    }
+
+    const SVG_WIN_MASCOT = `<svg width="110" height="82" viewBox="0 0 110 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 16 L22 24 M14 22 L26 18" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M88 14 L92 22 M84 20 L96 16" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="52" cy="24" r="12" fill="#fff" stroke="#3f3f46" stroke-width="2.4"/>
+      <path d="M41 20 Q52 23 63 20" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+      <path d="M48 25 Q52 29 56 25" stroke="#3f3f46" stroke-width="2" stroke-linecap="round"/>
+      <path d="M52 36 L52 58" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M36 74 Q52 55 68 74" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M52 44 L36 30" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M52 44 L72 26" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="75" cy="23" r="3.5" stroke="#3f3f46" stroke-width="2"/>
+      <path d="M77 20 L92 4" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`;
+
+    const SVG_LOSE_MASCOT = `<svg width="110" height="82" viewBox="0 0 110 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M42 12 C46 6, 56 6, 58 12 C60 16, 48 18, 48 13" stroke="#71717a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M62 14 C66 9, 74 10, 75 15" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="54" cy="34" r="12" fill="#fff" stroke="#3f3f46" stroke-width="2.4"/>
+      <path d="M43 30 Q54 33 65 30" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M49 38 Q54 34 59 38" stroke="#3f3f46" stroke-width="2" stroke-linecap="round"/>
+      <path d="M54 46 L52 64" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M36 72 L52 64 L70 72" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M53 53 L34 65" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M53 53 L72 65" stroke="#3f3f46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M74 68 L98 72" stroke="#71717a" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+
     function showEndModal() {
       const p1Win = scores.p1 > scores.p2;
-      const tEl = document.getElementById("endTitle");
-      const sEl = document.getElementById("endSummary");
-      if (!tEl.classList.contains("adm-img-replaced")) {
-        tEl.textContent = p1Win ? `🏆 ${CFG.p1Name} 獲勝！` : `🏆 ${CFG.p2Name} 獲勝！`;
+      const mySide = isGuest ? "p2" : "p1";
+      const myWin = CFG.mode === "2p" ? true : (isGuest ? !p1Win : p1Win);
+      const myScore = isGuest ? scores.p2 : scores.p1;
+      const oppScore = isGuest ? scores.p1 : scores.p2;
+      const myStats = matchStats[mySide] || makeEmptyStats();
+      const myName = isGuest ? CFG.p2Name : CFG.p1Name;
+
+      const card = document.getElementById("endModalCard");
+      card.classList.toggle("modal-win", myWin);
+      card.classList.toggle("modal-lose", !myWin);
+
+      const mascotEl = document.getElementById("endMascot");
+      if (mascotEl && !mascotEl.classList.contains("adm-img-replaced")) {
+        mascotEl.innerHTML = myWin ? SVG_WIN_MASCOT : SVG_LOSE_MASCOT;
       }
+
+      const tEl = document.getElementById("endTitle");
+      if (!tEl.classList.contains("adm-img-replaced")) {
+        if (CFG.mode === "2p") {
+          tEl.textContent = p1Win ? `🏆 ${CFG.p1Name} 大獲全勝！` : `🏆 ${CFG.p2Name} 大獲全勝！`;
+        } else {
+          tEl.textContent = myWin ? "🏆 VICTORY！大獲全勝！" : "💀 DEFEAT... 被戳成蜂窩了！";
+        }
+      }
+
+      const qEl = document.getElementById("endQuote");
+      if (qEl && !qEl.classList.contains("adm-img-replaced")) {
+        qEl.className = "end-quote " + (myWin ? "win" : "lose");
+        if (myWin) {
+          if (myScore === 5 && oppScore === 0) qEl.textContent = "✨ 完封！對手完全摸不到你一根寒毛！";
+          else if (matchElapsed <= 15.0) qEl.textContent = "⚡ 15 秒內光速收工！根本閃電戳戳王！";
+          else if (myScore === 5 && oppScore === 4) qEl.textContent = "🔥 5:4 驚險奪勝，心臟也太大顆了吧！";
+          else qEl.textContent = "🎉 漂亮的一劍！軍刀大師就是你！";
+        } else {
+          if (myScore === 0 && oppScore === 5) qEl.textContent = "🦔 0:5 完敗… 沒關係，至少收穫了一枚搞笑彩蛋稱號！";
+          else if (myScore === 4 && oppScore === 5) qEl.textContent = "😤 只差一分！按下面再打一場立刻報仇！";
+          else qEl.textContent = "💡 試著在對手衝過來時按「格擋」反搶攻擊權喔！";
+        }
+      }
+
+      const sEl = document.getElementById("endSummary");
       if (!sEl.classList.contains("adm-img-replaced")) {
         sEl.textContent = `5 分制比數 ${scores.p1} ： ${scores.p2} ｜ 花費時間 ${matchElapsed.toFixed(1)} 秒`;
       }
+
+      const stEl = document.getElementById("endStats");
+      if (stEl && !stEl.classList.contains("adm-img-replaced")) {
+        stEl.innerHTML = `<span>🛡️ 格擋 ${myStats.parries} 次</span><span>💨 衝刺 ${myStats.dashes} 次</span><span>⚔️ 出劍 ${myStats.attacks} 次</span>`;
+      }
+
+      // 判定稱號與彩蛋並存入本機（同機雙人模式以勝方數據計算）
+      const evalStats = CFG.mode === "2p" ? (p1Win ? matchStats.p1 : matchStats.p2) : myStats;
+      const evalMyScore = CFG.mode === "2p" ? Math.max(scores.p1, scores.p2) : myScore;
+      const evalOppScore = CFG.mode === "2p" ? Math.min(scores.p1, scores.p2) : oppScore;
+      lastUnlockedTitles = (typeof evaluateMatchTitles === "function")
+        ? evaluateMatchTitles({
+            myWin: CFG.mode === "2p" ? true : myWin,
+            myScore: evalMyScore,
+            oppScore: evalOppScore,
+            durationSec: Number(matchElapsed.toFixed(1)),
+            mode: CFG.mode,
+            aiDifficulty: CFG.aiDifficulty || "normal",
+            stats: evalStats
+          })
+        : [];
+
+      const user = getLoggedUser();
+      const titleOwner = (user && user.nickname) ? user.nickname : myName;
+      if (lastUnlockedTitles.length > 0 && typeof saveLocalTitles === "function") {
+        saveLocalTitles(titleOwner, lastUnlockedTitles);
+        if (myName !== titleOwner) saveLocalTitles(myName, lastUnlockedTitles);
+      }
+
+      const tw = document.getElementById("endTitlesWrap");
+      const tl = document.getElementById("endTitlesList");
+      if (tw && tl) {
+        if (lastUnlockedTitles.length > 0) {
+          tw.classList.remove("hidden");
+          tl.innerHTML = lastUnlockedTitles.map(t => renderTitlePillHtml(t, false)).join("");
+        } else {
+          tw.classList.add("hidden");
+        }
+      }
+
+      if (myWin) { sfxVictory(); startEndFx(true); }
+      else { sfxDefeat(); startEndFx(false); }
       document.getElementById("endModal").classList.add("show");
     }
+
     async function saveMatchRecord() {
       if (recordSaved) return;
       const st = document.getElementById("saveStatus"), btn = document.getElementById("saveBtn");
       btn.disabled = true; st.textContent = "正在存進 Google 試算表...";
       const p1Win = scores.p1 > scores.p2;
       const modeName = CFG.mode === "ai" ? "單人對電腦" : (CFG.mode === "online" ? "線上開房" : "同機雙人");
-      const res = await apiPost({ action: "createRecord", player: CFG.p1Name, opponent: CFG.p2Name, mode: modeName, format: "5分制", myScore: scores.p1, oppScore: scores.p2, result: p1Win ? "勝" : "敗", durationSec: Number(matchElapsed.toFixed(1)), note: document.getElementById("postNote").value.trim() });
-      if (res.ok) { recordSaved = true; st.innerHTML = '<span style="color:#15803d;">✅ ' + res.message + '</span>'; }
+      const recPlayer = isGuest ? CFG.p2Name : CFG.p1Name;
+      const recOpp = isGuest ? CFG.p1Name : CFG.p2Name;
+      const recMyScore = isGuest ? scores.p2 : scores.p1;
+      const recOppScore = isGuest ? scores.p1 : scores.p2;
+      const recResult = (isGuest ? !p1Win : p1Win) ? "勝" : "敗";
+      const rawNote = document.getElementById("postNote").value.trim();
+      const noteWithTitles = (typeof formatNoteWithTitles === "function") ? formatNoteWithTitles(rawNote, lastUnlockedTitles) : rawNote;
+
+      const res = await apiPost({
+        action: "createRecord",
+        player: recPlayer,
+        opponent: recOpp,
+        mode: modeName,
+        format: "5分制",
+        myScore: recMyScore,
+        oppScore: recOppScore,
+        result: recResult,
+        durationSec: Number(matchElapsed.toFixed(1)),
+        note: noteWithTitles
+      });
+      if (res.ok) { recordSaved = true; st.innerHTML = '<span style="color:#15803d;">✅ ' + res.message + '（稱號已同步！）</span>'; }
       else { btn.disabled = false; st.innerHTML = '<span style="color:#dc2626;">❌ ' + res.message + '</span>'; }
     }
 

@@ -169,6 +169,15 @@
     .lb-tab.active[data-lbdiff="easy"] { background: #dcfce7; border-color: #16a34a; color: #14532d; }
     .lb-tab.active[data-lbdiff="normal"] { background: #fef08a; border-color: #ca8a04; color: #713f12; }
     .lb-tab.active[data-lbdiff="hard"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+    .title-card {
+      padding: 12px 14px; border-radius: 16px 12px 18px 12px / 12px 16px 12px 18px;
+      border: 2px solid #52525b; background: #fffdf9; display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 3px 3px 0 rgba(63, 63, 70, 0.12);
+    }
+    .title-card.locked { background: #f4f4f5; border-style: dashed; border-color: #a1a1aa; opacity: 0.78; box-shadow: none; }
+    .title-card-desc { font-size: 12px; color: #52525b; line-height: 1.4; }
+    .friend-titles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .status { font-size: 13px; min-height: 20px; margin: 6px 0; font-weight: 700; }
     .hidden { display: none; }
   </style>
@@ -196,6 +205,7 @@
 
     <div class="nav-tabs" data-uid="lobby_nav_tabs" data-edit-pos="navTabs">
       <div id="tabPlay" class="nav-tab active" data-uid="lobby_tab_play" data-edit-text="tabPlay" onclick="showSection('play')">🎮 選擇對戰模式</div>
+      <div id="tabTitles" class="nav-tab" data-uid="lobby_tab_titles" data-edit-text="tabTitles" onclick="showSection('titles')">🏅 我的稱號牆</div>
       <div id="tabFriends" class="nav-tab" data-uid="lobby_tab_friends" data-edit-text="tabFriends" onclick="showSection('friends')">👥 好友名單</div>
       <div id="tabBoard" class="nav-tab" data-uid="lobby_tab_board" data-edit-text="tabBoard" onclick="showSection('board')">🏆 計分榜與戰績管理</div>
     </div>
@@ -272,6 +282,16 @@
       </div>
     </div>
 
+    <!-- 區塊 1.5：我的稱號牆與彩蛋圖鑑 -->
+    <div id="secTitles" class="card hidden" data-uid="lobby_titles_card" data-edit-pos="titlesCard">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <h2 style="margin:0;" data-uid="lobby_titles_heading">🏅 我的稱號與彩蛋圖鑑</h2>
+        <button class="btn-gold" onclick="loadMyTitles(true)">🔄 同步雲端稱號</button>
+      </div>
+      <div id="myTitleSummary" style="font-size:13px; color:#52525b; font-weight:700;">正在讀取你的稱號紀錄...</div>
+      <div id="myTitleGrid" class="title-grid"></div>
+    </div>
+
     <!-- 區塊 2：好友名單 -->
     <div id="secFriends" class="card hidden" data-uid="lobby_friends_card" data-edit-pos="friendsCard">
       <h2 data-uid="lobby_friends_heading" data-edit-text="friendsHeading">👥 好友名單</h2>
@@ -331,6 +351,7 @@
   </div>
 
   <script src="config.js?v=8.1"></script>
+  <script src="titles.js?v=9"></script>
   <script src="admin_editor.js"></script>
   <script>
     let selectedMode = "ai";
@@ -398,10 +419,11 @@
     function switchAccount() { window.location.href = "login.html"; }
 
     function showSection(name) {
-      ["play", "friends", "board"].forEach(k => {
+      ["play", "titles", "friends", "board"].forEach(k => {
         document.getElementById("tab" + k[0].toUpperCase() + k.slice(1)).classList.toggle("active", k === name);
         document.getElementById("sec" + k[0].toUpperCase() + k.slice(1)).classList.toggle("hidden", k !== name);
       });
+      if (name === "titles") loadMyTitles();
       if (name === "friends") loadFriends();
       if (name === "board") { loadLeaderboard(); loadRecords(); }
     }
@@ -465,26 +487,79 @@
       window.location.href = "game.html";
     }
 
+    async function ensureAllRecordsLoaded(force = false) {
+      if (!force && cachedLbRecords) return cachedLbRecords;
+      const res = await apiGet({ action: "getRecords", player: "" });
+      if (res.ok) cachedLbRecords = res.records || [];
+      return cachedLbRecords || [];
+    }
+
+    async function loadMyTitles(force = false) {
+      const sumEl = document.getElementById("myTitleSummary");
+      const grid = document.getElementById("myTitleGrid");
+      const user = getLoggedUser();
+      const p1InputVal = (document.getElementById("p1Name")?.value || "").trim();
+      const myNames = [user?.nickname, user?.username, p1InputVal || "玩家 1"].filter(Boolean);
+
+      sumEl.textContent = "正在同步你的雲端與本機稱號...";
+      const records = await ensureAllRecordsLoaded(force);
+      const cloudIds = collectPlayerTitleIdsFromRecords(records, myNames);
+      const localIds = myNames.flatMap(n => getLocalTitles(n));
+      const unlockedSet = new Set([...cloudIds, ...localIds]);
+
+      sumEl.innerHTML = `目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號（贏完比賽記得按「💾 儲存戰績與稱號」，好友就能在好友名單看到你的稱號喔！）`;
+
+      grid.innerHTML = TITLE_CATALOG.map(t => {
+        const has = unlockedSet.has(t.id);
+        if (has) {
+          return `
+            <div class="title-card" style="border-color:${t.border}; background:${t.color}33;">
+              <div>${renderTitlePillHtml(t, false)}</div>
+              <div class="title-card-desc">✅ ${escapeHtml(t.desc)}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="title-card locked">
+            <div style="font-size:13px; font-weight:900; color:#71717a;">🔒 ${t.secret ? "神秘彩蛋稱號" : escapeHtml(t.badge)}</div>
+            <div class="title-card-desc">${t.secret ? "？？？在對戰中觸發特殊事件即可解鎖！" : "條件：" + escapeHtml(t.desc)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
     async function loadFriends() {
       const user = getLoggedUser();
       if (!user) return;
       const box = document.getElementById("friendList");
-      box.innerHTML = '<span style="color:var(--muted); font-size:13px;">讀取好友中...</span>';
-      const res = await apiGet({ action: "getFriends", username: user.username });
+      box.innerHTML = '<span style="color:var(--muted); font-size:13px;">讀取好友與稱號中...</span>';
+      const [res, allRecs] = await Promise.all([
+        apiGet({ action: "getFriends", username: user.username }),
+        ensureAllRecordsLoaded(false)
+      ]);
       if (!res.ok) { box.innerHTML = `<span style="color:#dc2626;">${escapeHtml(res.message)}</span>`; return; }
       if (!res.friends || res.friends.length === 0) {
         box.innerHTML = '<span style="color:var(--muted); font-size:13px;">目前還沒有好友，輸入帳號試著加一位吧！</span>';
         return;
       }
-      box.innerHTML = res.friends.map(f => `
-        <div class="friend-item">
-          <div><strong>${escapeHtml(f.nickname)}</strong> <span style="color:var(--muted); font-size:12px;">(@${escapeHtml(f.username)})</span></div>
-          <div class="row">
-            <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="viewFriendRecord('${escapeHtml(f.nickname)}')">看戰績</button>
-            <button class="btn-danger" onclick="doRemoveFriend('${escapeHtml(f.username)}')">刪除</button>
+      box.innerHTML = res.friends.map(f => {
+        const fTitleIds = collectPlayerTitleIdsFromRecords(allRecs, [f.nickname, f.username]);
+        const pills = fTitleIds.length > 0
+          ? fTitleIds.map(id => renderTitlePillHtml(TITLE_BY_ID[id], true)).join("")
+          : '<span style="font-size:11px; color:#a1a1aa;">尚未解鎖雲端稱號</span>';
+        return `
+          <div class="friend-item" style="align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:200px;">
+              <div><strong>${escapeHtml(f.nickname)}</strong> <span style="color:var(--muted); font-size:12px;">(@${escapeHtml(f.username)})</span></div>
+              <div class="friend-titles">${pills}</div>
+            </div>
+            <div class="row">
+              <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="viewFriendRecord('${escapeHtml(f.nickname)}')">看戰績</button>
+              <button class="btn-danger" onclick="doRemoveFriend('${escapeHtml(f.username)}')">刪除</button>
+            </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function viewFriendRecord(nick) {
@@ -584,7 +659,12 @@
           <td>${r.myScore} : ${r.oppScore}</td>
           <td class="${r.result === '勝' ? 'win' : 'lose'}">${escapeHtml(r.result)}</td>
           <td>${r.durationSec}s</td>
-          <td>${escapeHtml(r.note) || '<span style="color:var(--muted);">（無）</span>'}</td>
+          <td>${(() => {
+            const sp = splitNoteAndTitles(r.note);
+            const pills = sp.badges.map(b => TITLE_BY_BADGE[b] ? renderTitlePillHtml(TITLE_BY_BADGE[b], true) : `<span style="font-size:11px;">${escapeHtml(b)}</span>`).join(" ");
+            const txt = sp.text ? `<div>${escapeHtml(sp.text)}</div>` : "";
+            return (txt || pills) ? `${txt}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">${pills}</div>` : '<span style="color:var(--muted);">（無）</span>';
+          })()}</td>
           <td>
             <div class="row" style="gap:6px;">
               <button class="btn-outline" style="padding:5px 8px; font-size:12px;" onclick="editRecord('${escapeHtml(r.id)}','${escapeHtml(r.player)}','${escapeHtml(r.note)}')">✏️ 改</button>
