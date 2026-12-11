@@ -116,72 +116,72 @@
   <div class="overlay"></div>
 
   <div class="container">
-    <header data-edit-pos="headerBar">
-      <h1 data-edit-text="mainTitle">⚔️ 擊劍對戰主選單（5 分制）</h1>
-      <div class="user-badge">
-        <span id="userLabel">訪客模式</span>
-        <span id="adminBadge" class="admin-tag hidden">👑 管理員</span>
-        <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="switchAccount()">切換帳號</button>
+    <header data-uid="lobby_header" data-edit-pos="headerBar">
+      <h1 data-uid="lobby_title" data-edit-text="mainTitle">⚔️ 擊劍對戰主選單（5 分制）</h1>
+      <div class="user-badge" data-uid="lobby_user_badge">
+        <span id="userLabel" data-uid="lobby_user_label">訪客模式</span>
+        <span id="adminBadge" class="admin-tag hidden" data-uid="lobby_admin_badge">👑 管理員</span>
+        <button class="btn-outline" data-uid="lobby_switch_btn" style="padding:5px 10px; font-size:12px;" onclick="switchAccount()">切換帳號</button>
       </div>
     </header>
 
-    <div class="nav-tabs" data-edit-pos="navTabs">
-      <div id="tabPlay" class="nav-tab active" data-edit-text="tabPlay" onclick="showSection('play')">🎮 選擇對戰模式</div>
-      <div id="tabFriends" class="nav-tab" data-edit-text="tabFriends" onclick="showSection('friends')">👥 好友名單</div>
-      <div id="tabBoard" class="nav-tab" data-edit-text="tabBoard" onclick="showSection('board')">🏆 計分榜與戰績管理</div>
+    <div class="nav-tabs" data-uid="lobby_nav_tabs" data-edit-pos="navTabs">
+      <div id="tabPlay" class="nav-tab active" data-uid="lobby_tab_play" data-edit-text="tabPlay" onclick="showSection('play')">🎮 選擇對戰模式</div>
+      <div id="tabFriends" class="nav-tab" data-uid="lobby_tab_friends" data-edit-text="tabFriends" onclick="showSection('friends')">👥 好友名單</div>
+      <div id="tabBoard" class="nav-tab" data-uid="lobby_tab_board" data-edit-text="tabBoard" onclick="showSection('board')">🏆 計分榜與戰績管理</div>
     </div>
 
     <!-- 區塊 1：選擇三種遊玩模式 -->
-    <div id="secPlay" class="card" data-edit-pos="playCard">
-      <h2 data-edit-text="modeHeading">選擇遊玩模式（全模式皆為 5 分制決戰）</h2>
+    <div id="secPlay" class="card" data-uid="lobby_play_card" data-edit-pos="playCard">
+      <h2 data-uid="lobby_mode_heading" data-edit-text="modeHeading">選擇遊玩模式（全模式皆為 5 分制決戰）</h2>
       <div class="mode-grid">
-        <div id="modeAi" class="mode-card active" onclick="selectMode('ai')">
-          <h3 data-edit-text="modeAiTitle">🤖 1. 單人對電腦</h3>
-          <p data-edit-text="modeAiDesc">挑戰電腦 AI，獲勝自動計時並登上「最快打敗電腦排行榜」！</p>
+        <div id="modeAi" class="mode-card active" data-uid="lobby_mode_ai" onclick="selectMode('ai')">
+          <h3 data-uid="lobby_mode_ai_t" data-edit-text="modeAiTitle">🤖 1. 單人對電腦</h3>
+          <p data-uid="lobby_mode_ai_d" data-edit-text="modeAiDesc">挑戰電腦 AI，獲勝自動計時並登上「最快打敗電腦排行榜」！</p>
         </div>
-        <div id="mode2p" class="mode-card" onclick="selectMode('2p')">
-          <h3 data-edit-text="mode2pTitle">👥 2. 同機雙人對戰</h3>
-          <p data-edit-text="mode2pDesc">同一台電腦鍵盤左右開打（左 A/D/W/S vs 右方向鍵）。</p>
+        <div id="mode2p" class="mode-card" data-uid="lobby_mode_2p" onclick="selectMode('2p')">
+          <h3 data-uid="lobby_mode_2p_t" data-edit-text="mode2pTitle">👥 2. 同機雙人對戰</h3>
+          <p data-uid="lobby_mode_2p_d" data-edit-text="mode2pDesc">同一台電腦鍵盤左右開打（左 A/D/W/S vs 右方向鍵）。</p>
         </div>
-        <div id="modeOnline" class="mode-card" onclick="selectMode('online')">
-          <h3 data-edit-text="modeOnlineTitle">🌐 3. 線上開房間對打</h3>
-          <p data-edit-text="modeOnlineDesc">產生 4 位數房間代碼，兩台電腦輸入代碼即可即時連線同遊！</p>
+        <div id="modeOnline" class="mode-card" data-uid="lobby_mode_online" onclick="selectMode('online')">
+          <h3 data-uid="lobby_mode_online_t" data-edit-text="modeOnlineTitle">🌐 3. 線上開房間對打</h3>
+          <p data-uid="lobby_mode_online_d" data-edit-text="modeOnlineDesc">產生 4 位數房間代碼，兩台電腦輸入代碼即可即時連線同遊！</p>
         </div>
       </div>
 
       <div class="row">
         <div style="flex:1; min-width:200px;">
-          <label id="p1NameLabel">玩家 1（左邊紅燈／藍隊）名稱</label>
-          <input id="p1Name" type="text" placeholder="請輸入名稱" />
+          <label id="p1NameLabel" data-uid="lobby_p1_lbl">玩家 1（左邊紅燈／藍隊）名稱</label>
+          <input id="p1Name" data-uid="lobby_p1_inp" type="text" placeholder="請輸入名稱" />
         </div>
         <div id="p2Wrap" class="hidden" style="flex:1; min-width:200px;">
-          <label>玩家 2（右邊綠燈／紅隊）名稱</label>
-          <input id="p2Name" type="text" value="玩家 2" />
+          <label data-uid="lobby_p2_lbl">玩家 2（右邊綠燈／紅隊）名稱</label>
+          <input id="p2Name" data-uid="lobby_p2_inp" type="text" value="玩家 2" />
         </div>
       </div>
 
       <div id="localStartWrap">
-        <button class="btn-green" style="width:100%; padding:14px; font-size:17px;" data-edit-text="startBtn" onclick="startLocalGame()">⚔️ 進入擊劍場地！</button>
+        <button class="btn-green" data-uid="lobby_start_btn" style="width:100%; padding:14px; font-size:17px;" data-edit-text="startBtn" onclick="startLocalGame()">⚔️ 進入擊劍場地！</button>
       </div>
 
-      <div id="onlineWrap" class="online-box hidden">
+      <div id="onlineWrap" class="online-box hidden" data-uid="lobby_online_box">
         <div class="row" style="justify-content:space-between; align-items:stretch;">
           <div style="flex:1; min-width:220px;">
-            <label style="color:#93c5fd;">我是房主（左邊紅燈 1P）</label>
-            <button class="btn-blue" style="width:100%; padding:12px;" onclick="createOnlineRoom()">🏠 建立新房間（產生 4 位數代碼）</button>
+            <label data-uid="lobby_host_lbl" style="color:#93c5fd;">我是房主（左邊紅燈 1P）</label>
+            <button class="btn-blue" data-uid="lobby_host_btn" style="width:100%; padding:12px;" onclick="createOnlineRoom()">🏠 建立新房間（產生 4 位數代碼）</button>
           </div>
           <div style="flex:1; min-width:240px;">
-            <label style="color:#fde68a;">我要加入朋友的房間（右邊綠燈 2P）</label>
+            <label data-uid="lobby_join_lbl" style="color:#fde68a;">我要加入朋友的房間（右邊綠燈 2P）</label>
             <div class="row" style="margin-bottom:0;">
-              <input id="joinCodeInput" type="text" maxlength="4" placeholder="輸入 4 位數代碼（例：4829）" style="flex:1; margin-bottom:0; letter-spacing:3px; font-weight:700;" />
-              <button class="btn-gold" style="padding:11px 18px;" onclick="joinOnlineRoom()">🚀 加入對戰</button>
+              <input id="joinCodeInput" data-uid="lobby_join_inp" type="text" maxlength="4" placeholder="輸入 4 位數代碼（例：4829）" style="flex:1; margin-bottom:0; letter-spacing:3px; font-weight:700;" />
+              <button class="btn-gold" data-uid="lobby_join_btn" style="padding:11px 18px;" onclick="joinOnlineRoom()">🚀 加入對戰</button>
             </div>
           </div>
         </div>
         <div id="onlineErr" class="status" style="color:#f87171;"></div>
       </div>
 
-      <div style="margin-top:16px; color:#cbd5e1; font-size:13px; line-height:1.8;">
+      <div data-uid="lobby_controls_tip" style="margin-top:16px; color:#cbd5e1; font-size:13px; line-height:1.8;">
         <strong>操作速覽：</strong>
         1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜
         2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。
@@ -189,15 +189,15 @@
     </div>
 
     <!-- 區塊 2：好友名單 -->
-    <div id="secFriends" class="card hidden" data-edit-pos="friendsCard">
-      <h2 data-edit-text="friendsHeading">👥 好友名單</h2>
-      <div id="friendGuestMsg" class="hidden" style="color:var(--muted);">
+    <div id="secFriends" class="card hidden" data-uid="lobby_friends_card" data-edit-pos="friendsCard">
+      <h2 data-uid="lobby_friends_heading" data-edit-text="friendsHeading">👥 好友名單</h2>
+      <div id="friendGuestMsg" class="hidden" data-uid="lobby_friends_guest" style="color:var(--muted);">
         你目前是訪客身分，請先按右上角「切換帳號」登入後即可使用加好友功能！
       </div>
       <div id="friendMemberBox">
         <div class="row" style="margin-bottom:8px;">
-          <input id="friendInput" type="text" placeholder="輸入好友的帳號..." style="flex:1; margin-bottom:0;" />
-          <button class="btn-green" onclick="doAddFriend()">＋ 加好友</button>
+          <input id="friendInput" data-uid="lobby_friend_inp" type="text" placeholder="輸入好友的帳號..." style="flex:1; margin-bottom:0;" />
+          <button class="btn-green" data-uid="lobby_friend_add_btn" onclick="doAddFriend()">＋ 加好友</button>
         </div>
         <div id="friendStatus" class="status"></div>
         <div id="friendList" style="margin-top:10px;"></div>
@@ -205,11 +205,11 @@
     </div>
 
     <!-- 區塊 3：計分榜與戰績 CRUD -->
-    <div id="secBoard" class="hidden" data-edit-pos="boardCard">
-      <div class="card">
+    <div id="secBoard" class="hidden" data-uid="lobby_board_wrap" data-edit-pos="boardCard">
+      <div class="card" data-uid="lobby_lb_card">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-          <h2 style="margin:0;" data-edit-text="lbHeading">⚡ 最快打敗電腦排行榜（5 分制）</h2>
-          <button class="btn-gold" onclick="loadLeaderboard()">🔄 重新整理</button>
+          <h2 style="margin:0;" data-uid="lobby_lb_heading" data-edit-text="lbHeading">⚡ 最快打敗電腦排行榜（5 分制）</h2>
+          <button class="btn-gold" data-uid="lobby_lb_refresh" onclick="loadLeaderboard()">🔄 重新整理</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -221,12 +221,12 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2 data-edit-text="recHeading">📋 全部歷史戰績（查詢／修改／刪除）</h2>
+      <div class="card" data-uid="lobby_rec_card">
+        <h2 data-uid="lobby_rec_heading" data-edit-text="recHeading">📋 全部歷史戰績（查詢／修改／刪除）</h2>
         <div class="row" style="margin-bottom:10px;">
-          <input id="searchPlayer" type="text" placeholder="輸入玩家名稱篩選..." style="max-width:260px; margin-bottom:0;" />
-          <button class="btn-blue" onclick="loadRecords()">🔍 搜尋</button>
-          <button class="btn-outline" onclick="clearSearch()">全部顯示</button>
+          <input id="searchPlayer" data-uid="lobby_search_inp" type="text" placeholder="輸入玩家名稱篩選..." style="max-width:260px; margin-bottom:0;" />
+          <button class="btn-blue" data-uid="lobby_search_btn" onclick="loadRecords()">🔍 搜尋</button>
+          <button class="btn-outline" data-uid="lobby_clear_btn" onclick="clearSearch()">全部顯示</button>
         </div>
         <div id="crudStatus" class="status" style="color:var(--muted);"></div>
         <div class="table-wrap">
@@ -288,8 +288,10 @@
       document.getElementById("p2Wrap").classList.toggle("hidden", mode !== "2p");
       document.getElementById("localStartWrap").classList.toggle("hidden", mode === "online");
       document.getElementById("onlineWrap").classList.toggle("hidden", mode !== "online");
-      document.getElementById("p1NameLabel").textContent =
-        mode === "online" ? "你的選手名稱（會顯示在對戰畫面上）" : "玩家 1（左邊紅燈／藍隊）名稱";
+      const lbl = document.getElementById("p1NameLabel");
+      if (!lbl.classList.contains("adm-img-replaced")) {
+        lbl.textContent = mode === "online" ? "你的選手名稱（會顯示在對戰畫面上）" : "玩家 1（左邊紅燈／藍隊）名稱";
+      }
     }
 
     function startLocalGame() {

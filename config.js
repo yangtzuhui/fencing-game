@@ -1,6 +1,6 @@
 // ============================================================
-// 把你在第 1 關拿到的 Google Apps Script 網址貼在下面雙引號裡面！
-// 例如：const DEFAULT_API_URL = "https://script.google.com/macros/s/你的網址/exec";
+// 已預先填入你的 Google Apps Script 網址，一般玩家打開就能直接連線！
+// 只有管理員在登入頁才看得到「試算表連線設定」按鈕。
 // ============================================================
 const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzpSf8B_5RoXy9cOkCH8BQ67y9v54qAD76G34DREc5xD0xELwIHRO46gTyw36gC5RE/exec";
 
@@ -41,7 +41,7 @@ function isAdminUser() {
 async function apiPost(payload) {
   const url = getApiUrl();
   if (!url) {
-    return { ok: false, message: "尚未設定 Google Apps Script 網址！請先在登入頁右上角「連線設定」貼上網址。" };
+    return { ok: false, message: "尚未設定 Google Apps Script 網址，請聯繫管理員設定。" };
   }
   try {
     const res = await fetch(url, {

@@ -60,7 +60,35 @@
       display: none;
     }
     .editor-bar.show { display: block; }
+    .editor-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid #334155;
+    }
+    .editor-tab {
+      padding: 7px 14px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #cbd5e1; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .editor-tab.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    .editor-pane { display: none; margin-top: 10px; }
+    .editor-pane.active { display: block; }
     .editor-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .asset-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .asset-card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #cbd5e1; font-weight: 700;
+    }
+    .asset-card-controls {
+      display: flex; gap: 6px; align-items: center;
+    }
     .editor-chip {
       padding: 6px 12px; border-radius: 8px; border: 1px solid #475569;
       background: #0f172a; color: #cbd5e1; font-size: 13px; cursor: pointer;
@@ -68,8 +96,17 @@
     .editor-chip.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; font-weight: 700; }
     .editor-input {
       padding: 5px 8px; border-radius: 6px; border: 1px solid #475569;
-      background: #0f172a; color: #fff; font-size: 12px; width: 150px;
+      background: #1e293b; color: #fff; font-size: 12px; width: 145px; flex: 1; min-width: 100px;
     }
+    .btn-mini {
+      padding: 5px 8px; border-radius: 6px; border: 1px solid #475569;
+      background: #334155; color: #f8fafc; font-size: 11px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-mini:hover { background: #475569; }
+    .btn-mini-danger { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
+    .btn-mini-danger:hover { background: #991b1b; }
+    .tip-note { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
     .controls-hint {
       width: 100%; max-width: 1200px;
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
@@ -97,7 +134,7 @@
     .modal-bg.show { display: flex; }
     .modal {
       background: #1e293b; border: 1px solid #475569; border-radius: 16px;
-      padding: 26px; max-width: 460px; width: 100%; text-align: center;
+      padding: 26px; max-width: 480px; width: 100%; text-align: center;
     }
     .modal input {
       width: 100%; padding: 10px 12px; border-radius: 8px;
@@ -115,83 +152,196 @@
 <body data-page-key="game_ui">
   <div class="bg-layer"></div>
 
-  <div class="topbar" data-edit-pos="gameTopbar">
-    <a class="btn-link" data-edit-text="backBtn" href="lobby.html">← 回主選單</a>
-    <div class="meta-pill">
-      <strong id="p1Label" style="color:#f87171;">玩家 1（紅燈）</strong>
-      <span id="timerDisplay" class="timer">00.0s</span>
-      <strong id="p2Label" style="color:#34d399;">電腦 AI（綠燈）</strong>
+  <div class="topbar" data-uid="game_topbar" data-edit-pos="gameTopbar">
+    <a class="btn-link" data-uid="game_back_btn" data-edit-text="backBtn" href="lobby.html">← 回主選單</a>
+    <div class="meta-pill" data-uid="game_meta_pill">
+      <strong id="p1Label" data-uid="game_p1_label" style="color:#f87171;">玩家 1（紅燈）</strong>
+      <span id="timerDisplay" class="timer" data-uid="game_timer">00.0s</span>
+      <strong id="p2Label" data-uid="game_p2_label" style="color:#34d399;">電腦 AI（綠燈）</strong>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <!-- 僅試算表權限設為 admin 的管理員才看得到這顆按鈕！ -->
       <button id="editToggleBtn" class="btn-gold hidden" onclick="toggleEditor()">🛠️ 場地後台布置（管理員）</button>
-      <button id="restartBtn" onclick="requestResetMatch()">🔄 重新開局</button>
+      <button id="restartBtn" data-uid="game_restart_btn" onclick="requestResetMatch()">🔄 重新開局</button>
     </div>
   </div>
 
   <div class="stage-wrap">
     <canvas id="gameCanvas" width="1200" height="600"></canvas>
-    <div id="banner" class="banner">預備...</div>
+    <div id="banner" class="banner" data-uid="game_banner">預備...</div>
   </div>
 
   <!-- 場地後台布置控制列（僅管理員可開） -->
   <div id="editorBar" class="editor-bar">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <strong style="color:#fde68a;">🛠️ 場地後台布置：拖曳線條或方框，並可更換背景與亮燈圖片！</strong>
+      <strong style="color:#fde68a;">🛠️ 場地後台布置：拖曳場地線條與方框，並自由更換背景、角色、劍尖、特效與記分板數字手繪圖！</strong>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn-green" onclick="saveEditorToCloud()">💾 同步存到 Google 試算表（全體生效）</button>
         <button onclick="resetEditorLayout()">↩️ 恢復預設</button>
       </div>
     </div>
-    <div class="editor-row">
-      <span style="font-size:13px; color:#94a3b8;">點選部件調大小：</span>
-      <div class="editor-chip active" data-target="leftLight" onclick="selectEditBox('leftLight')">左紅燈</div>
-      <div class="editor-chip" data-target="rightLight" onclick="selectEditBox('rightLight')">右綠燈</div>
-      <div class="editor-chip" data-target="leftNum" onclick="selectEditBox('leftNum')">左計分數字</div>
-      <div class="editor-chip" data-target="rightNum" onclick="selectEditBox('rightNum')">右計分數字</div>
-      <label style="font-size:13px;">寬 <input id="boxW" type="range" min="30" max="400" oninput="updateBoxSize()" /></label>
-      <label style="font-size:13px;">高 <input id="boxH" type="range" min="30" max="300" oninput="updateBoxSize()" /></label>
-      <label style="font-size:13px;">角色大小 <input id="fencerSz" type="range" min="120" max="360" oninput="updateFencerSize()" /></label>
+
+    <div class="editor-tabs">
+      <div class="editor-tab active" data-tab="stage" onclick="switchEditorTab('stage')">📐 場地與燈號</div>
+      <div class="editor-tab" data-tab="sprites" onclick="switchEditorTab('sprites')">🤺 角色換圖</div>
+      <div class="editor-tab" data-tab="bladeTip" onclick="switchEditorTab('bladeTip')">⚔️ 劍尖與特效</div>
+      <div class="editor-tab" data-tab="digits" onclick="switchEditorTab('digits')">🔢 記分板數字 (0～5)</div>
     </div>
-    <div class="editor-row">
-      <span style="font-size:12px; color:#94a3b8;">🖼️ 換圖檔名/網址：</span>
-      <label style="font-size:12px;">背景 <input id="bgSrcInput" class="editor-input" placeholder="bg.png" /></label>
-      <label style="font-size:12px;">左燈 <input id="llSrcInput" class="editor-input" placeholder="light_left.png" /></label>
-      <label style="font-size:12px;">右燈 <input id="rlSrcInput" class="editor-input" placeholder="light_right.png" /></label>
-      <button class="btn-blue" style="padding:5px 12px;" onclick="applyStageImages()">套用圖片</button>
+
+    <!-- 分頁 1：場地與燈號 -->
+    <div id="pane-stage" class="editor-pane active">
+      <div class="editor-row">
+        <span style="font-size:13px; color:#94a3b8;">點選部件調大小：</span>
+        <div class="editor-chip active" data-target="leftLight" onclick="selectEditBox('leftLight')">左紅燈</div>
+        <div class="editor-chip" data-target="rightLight" onclick="selectEditBox('rightLight')">右綠燈</div>
+        <div class="editor-chip" data-target="leftNum" onclick="selectEditBox('leftNum')">左計分數字</div>
+        <div class="editor-chip" data-target="rightNum" onclick="selectEditBox('rightNum')">右計分數字</div>
+        <label style="font-size:13px;">寬 <input id="boxW" type="range" min="30" max="400" oninput="updateBoxSize()" /></label>
+        <label style="font-size:13px;">高 <input id="boxH" type="range" min="30" max="300" oninput="updateBoxSize()" /></label>
+        <label style="font-size:13px;">角色大小 <input id="fencerSz" type="range" min="120" max="360" oninput="updateFencerSize()" /></label>
+      </div>
+      <div class="editor-grid">
+        <div class="asset-card">
+          <div class="asset-card-head"><span>🖼️ 場地背景</span></div>
+          <div class="asset-card-controls">
+            <input id="bgSrcInput" class="editor-input" placeholder="bg.png" onchange="applyStageImages()" />
+            <button class="btn-mini" onclick="pickLocalFile('bgSrcInput', 640, applyStageImages)">📁 上傳</button>
+          </div>
+        </div>
+        <div class="asset-card">
+          <div class="asset-card-head"><span>🔴 左紅燈亮燈圖</span></div>
+          <div class="asset-card-controls">
+            <input id="llSrcInput" class="editor-input" placeholder="light_left.png" onchange="applyStageImages()" />
+            <button class="btn-mini" onclick="pickLocalFile('llSrcInput', 240, applyStageImages)">📁 上傳</button>
+          </div>
+        </div>
+        <div class="asset-card">
+          <div class="asset-card-head"><span>🟢 右綠燈亮燈圖</span></div>
+          <div class="asset-card-controls">
+            <input id="rlSrcInput" class="editor-input" placeholder="light_right.png" onchange="applyStageImages()" />
+            <button class="btn-mini" onclick="pickLocalFile('rlSrcInput', 240, applyStageImages)">📁 上傳</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <div id="editorMsg" style="font-size:12px; color:#34d399; margin-top:6px;"></div>
+
+    <!-- 分頁 2：角色換圖 -->
+    <div id="pane-sprites" class="editor-pane">
+      <div class="editor-row">
+        <span style="font-size:13px; color:#94a3b8;">即時預覽動作：</span>
+        <div class="editor-chip active" data-pose="idle" onclick="setPreviewPose('idle')">待機</div>
+        <div class="editor-chip" data-pose="attack" onclick="setPreviewPose('attack')">出劍</div>
+        <div class="editor-chip" data-pose="parry" onclick="setPreviewPose('parry')">格擋</div>
+        <div class="editor-chip" data-pose="dash" onclick="setPreviewPose('dash')">衝刺</div>
+        <button class="btn-blue" style="padding:5px 12px;" onclick="applySpriteImages()">套用角色圖片</button>
+      </div>
+      <div class="editor-grid" id="spriteGrid"></div>
+      <div class="tip-note">💡 可輸入 GitHub 專案中的圖檔名稱（例如 <code>p1_idle.png</code>）或直接按「📁 上傳」換成去背手繪 PNG；留空則會顯示預設幾何劍客。</div>
+    </div>
+
+    <!-- 分頁 3：劍尖與特效 -->
+    <div id="pane-bladeTip" class="editor-pane">
+      <div class="editor-row">
+        <span style="font-size:13px; color:#94a3b8;">預覽姿勢：</span>
+        <div class="editor-chip active" data-btpose="idle" onclick="setBladeTipPreviewPose('idle')">待機位置</div>
+        <div class="editor-chip" data-btpose="attack" onclick="setBladeTipPreviewPose('attack')">出劍位置</div>
+        <button class="btn-blue" style="padding:5px 12px;" onclick="applyBladeTipSettings()">套用劍尖與特效圖</button>
+      </div>
+      <div class="editor-grid">
+        <div class="asset-card">
+          <div class="asset-card-head"><span>⚔️ 1P 劍尖手繪圖（左方選手）</span></div>
+          <div class="asset-card-controls">
+            <input id="btP1Input" class="editor-input" placeholder="例如 sword_tip.png" onchange="applyBladeTipSettings()" />
+            <button class="btn-mini" onclick="pickLocalFile('btP1Input', 160, applyBladeTipSettings)">📁 上傳</button>
+            <button class="btn-mini btn-mini-danger" onclick="clearInputAndApply('btP1Input', applyBladeTipSettings)">✕</button>
+          </div>
+        </div>
+        <div class="asset-card">
+          <div class="asset-card-head"><span>⚔️ 2P 劍尖手繪圖（留空自動翻轉 1P）</span></div>
+          <div class="asset-card-controls">
+            <input id="btP2Input" class="editor-input" placeholder="留空則自動左右翻轉 1P" onchange="applyBladeTipSettings()" />
+            <button class="btn-mini" onclick="pickLocalFile('btP2Input', 160, applyBladeTipSettings)">📁 上傳</button>
+            <button class="btn-mini btn-mini-danger" onclick="clearInputAndApply('btP2Input', applyBladeTipSettings)">✕</button>
+          </div>
+        </div>
+        <div class="asset-card">
+          <div class="asset-card-head"><span>🔺 攻擊權箭頭圖</span></div>
+          <div class="asset-card-controls">
+            <input id="arrowSrcInput" class="editor-input" placeholder="arrow.png" onchange="applyBladeTipSettings()" />
+            <button class="btn-mini" onclick="pickLocalFile('arrowSrcInput', 140, applyBladeTipSettings)">📁 上傳</button>
+            <button class="btn-mini btn-mini-danger" onclick="clearInputAndApply('arrowSrcInput', applyBladeTipSettings)">✕</button>
+          </div>
+        </div>
+        <div class="asset-card">
+          <div class="asset-card-head"><span>✨ 格擋火花圖</span></div>
+          <div class="asset-card-controls">
+            <input id="sparkSrcInput" class="editor-input" placeholder="spark.png" onchange="applyBladeTipSettings()" />
+            <button class="btn-mini" onclick="pickLocalFile('sparkSrcInput', 120, applyBladeTipSettings)">📁 上傳</button>
+            <button class="btn-mini btn-mini-danger" onclick="clearInputAndApply('sparkSrcInput', applyBladeTipSettings)">✕</button>
+          </div>
+        </div>
+      </div>
+      <div class="editor-row" style="margin-top:10px;">
+        <label style="font-size:12px;">劍尖寬 <input id="btW" type="range" min="16" max="220" oninput="updateBladeTipSliders()" /> <span id="btWVal"></span></label>
+        <label style="font-size:12px;">劍尖高 <input id="btH" type="range" min="12" max="160" oninput="updateBladeTipSliders()" /> <span id="btHVal"></span></label>
+        <label style="font-size:12px;">待機前後 <input id="btOX" type="range" min="-40" max="220" oninput="updateBladeTipSliders()" /> <span id="btOXVal"></span></label>
+        <label style="font-size:12px;">待機上下 <input id="btOY" type="range" min="-260" max="0" oninput="updateBladeTipSliders()" /> <span id="btOYVal"></span></label>
+        <label style="font-size:12px;">出劍前後 <input id="btAOX" type="range" min="0" max="280" oninput="updateBladeTipSliders()" /> <span id="btAOXVal"></span></label>
+        <label style="font-size:12px;">出劍上下 <input id="btAOY" type="range" min="-260" max="0" oninput="updateBladeTipSliders()" /> <span id="btAOYVal"></span></label>
+      </div>
+      <div class="tip-note">💡 切換到此分頁時，畫面上會顯示青色虛線框標出劍尖位置，拖動滑桿就能精準對齊角色手上的劍！</div>
+    </div>
+
+    <!-- 分頁 4：記分板數字 0～5 -->
+    <div id="pane-digits" class="editor-pane">
+      <div class="editor-row">
+        <span style="font-size:13px; color:#94a3b8;">在記分板預覽數字：</span>
+        <div class="editor-chip active" data-digit="0" onclick="setPreviewDigit(0)">0</div>
+        <div class="editor-chip" data-digit="1" onclick="setPreviewDigit(1)">1</div>
+        <div class="editor-chip" data-digit="2" onclick="setPreviewDigit(2)">2</div>
+        <div class="editor-chip" data-digit="3" onclick="setPreviewDigit(3)">3</div>
+        <div class="editor-chip" data-digit="4" onclick="setPreviewDigit(4)">4</div>
+        <div class="editor-chip" data-digit="5" onclick="setPreviewDigit(5)">5</div>
+        <button class="btn-blue" style="padding:5px 12px;" onclick="applyDigitImages()">套用數字圖片</button>
+      </div>
+      <div class="editor-grid" id="digitGrid"></div>
+      <div class="tip-note">💡 點上方 0～5 按鈕可直接在場上記分板預覽手繪數字對齊效果；若想調整數字框的位置與大小，可回到「場地與燈號」分頁拖曳。</div>
+    </div>
+
+    <input id="hiddenFilePicker" type="file" accept="image/*" class="hidden" />
+    <div id="editorMsg" style="font-size:12px; color:#34d399; margin-top:8px;"></div>
   </div>
 
-  <div class="controls-hint" data-edit-pos="controlsHint">
-    <div id="p1Hint"><strong style="color:#60a5fa;">1P（左）：</strong> <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下無冷卻衝刺/急退）· <span class="kbd">W</span> 出劍 · <span class="kbd">S</span> 格擋</div>
-    <div id="p2Hint"><strong style="color:#f87171;">2P（右）：</strong> <span class="kbd">←</span>/<span class="kbd">→</span> 移動（連按兩下無冷卻衝刺/急退）· <span class="kbd">↑</span> 出劍 · <span class="kbd">↓</span> 格擋</div>
+  <div class="controls-hint" data-uid="game_controls_hint" data-edit-pos="controlsHint">
+    <div id="p1Hint" data-uid="game_p1_hint"><strong style="color:#60a5fa;">1P（左）：</strong> <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下無冷卻衝刺/急退）· <span class="kbd">W</span> 出劍 · <span class="kbd">S</span> 格擋</div>
+    <div id="p2Hint" data-uid="game_p2_hint"><strong style="color:#f87171;">2P（右）：</strong> <span class="kbd">←</span>/<span class="kbd">→</span> 移動（連按兩下無冷卻衝刺/急退）· <span class="kbd">↑</span> 出劍 · <span class="kbd">↓</span> 格擋</div>
   </div>
 
   <!-- 線上開房間等待／連線彈窗 -->
   <div id="onlineModal" class="modal-bg">
-    <div class="modal">
-      <h2 id="onlineModalTitle" style="margin:0 0 6px;">🌐 線上對戰房間</h2>
-      <div id="roomCodeDisplay" class="room-code-big">----</div>
-      <p id="onlineModalDesc" style="color:#cbd5e1; font-size:14px; line-height:1.6;">正在建立連線...</p>
+    <div class="modal" data-uid="online_modal_box">
+      <h2 id="onlineModalTitle" data-uid="online_modal_title" style="margin:0 0 6px;">🌐 線上對戰房間</h2>
+      <div id="roomCodeDisplay" class="room-code-big" data-uid="online_room_code">----</div>
+      <p id="onlineModalDesc" data-uid="online_modal_desc" style="color:#cbd5e1; font-size:14px; line-height:1.6;">正在建立連線...</p>
       <div style="display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
-        <button id="copyCodeBtn" class="btn-blue" onclick="copyRoomCode()">📋 複製 4 位數代碼</button>
-        <a class="btn-link" href="lobby.html">取消並回主選單</a>
+        <button id="copyCodeBtn" class="btn-blue" data-uid="online_copy_btn" onclick="copyRoomCode()">📋 複製 4 位數代碼</button>
+        <a class="btn-link" data-uid="online_cancel_btn" href="lobby.html">取消並回主選單</a>
       </div>
     </div>
   </div>
 
   <!-- 賽後結算彈窗 -->
   <div id="endModal" class="modal-bg">
-    <div class="modal">
-      <h2 id="endTitle" style="margin:0 0 8px;">比賽結束！</h2>
-      <p id="endSummary" style="color:#cbd5e1; margin:6px 0 12px;"></p>
-      <input id="postNote" type="text" placeholder="寫一句賽後備註（選填）" />
+    <div class="modal" data-uid="end_modal_box">
+      <h2 id="endTitle" data-uid="end_title" style="margin:0 0 8px;">比賽結束！</h2>
+      <p id="endSummary" data-uid="end_summary" style="color:#cbd5e1; margin:6px 0 12px;"></p>
+      <input id="postNote" data-uid="end_note_inp" type="text" placeholder="寫一句賽後備註（選填）" />
       <div id="saveStatus" style="font-size:13px; min-height:22px; margin-bottom:12px;"></div>
       <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button id="saveBtn" class="btn-green" onclick="saveMatchRecord()">💾 儲存戰績到 Google 試算表</button>
-        <button onclick="requestResetMatch()">再打一場</button>
-        <a class="btn-link btn-gold" href="lobby.html?tab=board">🏆 看計分榜</a>
+        <button id="saveBtn" class="btn-green" data-uid="end_save_btn" onclick="saveMatchRecord()">💾 儲存戰績到 Google 試算表</button>
+        <button id="rematchBtn" data-uid="end_rematch_btn" onclick="requestResetMatch()">🔄 再打一場</button>
+        <a id="boardBtn" class="btn-link btn-gold" data-uid="end_board_btn" href="lobby.html?tab=board">🏆 看計分榜</a>
+        <a id="backHomeBtn" class="btn-link" data-uid="end_back_home" href="lobby.html">🏠 回到主畫面</a>
       </div>
     </div>
   </div>
@@ -214,8 +364,10 @@
     let onlineReady = !isOnline;
 
     function refreshNameLabels() {
-      document.getElementById("p1Label").textContent = `${CFG.p1Name}（紅燈）`;
-      document.getElementById("p2Label").textContent = `${CFG.p2Name}（綠燈）`;
+      const p1El = document.getElementById("p1Label");
+      const p2El = document.getElementById("p2Label");
+      if (!p1El.classList.contains("adm-img-replaced")) p1El.textContent = `${CFG.p1Name}（紅燈）`;
+      if (!p2El.classList.contains("adm-img-replaced")) p2El.textContent = `${CFG.p2Name}（綠燈）`;
     }
     refreshNameLabels();
 
@@ -230,24 +382,49 @@
 
     let LAYOUT = getLayout();
 
-    // 載入圖片
+    // 載入圖片（支援背景、紅綠燈、角色四態、劍尖、箭頭、火花、記分板數字 0～5）
     const ASSETS = {};
     function loadAsset(key, src) {
+      const clean = String(src || "").trim();
+      if (!clean) {
+        ASSETS[key] = { ready: false };
+        return;
+      }
       const img = new Image();
       img.ready = false;
       img.onload = () => { img.ready = true; };
       img.onerror = () => { img.ready = false; };
-      img.src = src;
+      img.src = clean;
       ASSETS[key] = img;
     }
+
+    const SPRITE_META = [
+      { key: "p1_idle",   label: "🔵 1P 待機", ph: "p1_idle.png" },
+      { key: "p1_attack", label: "🔵 1P 出劍", ph: "p1_attack.png" },
+      { key: "p1_parry",  label: "🔵 1P 格擋", ph: "p1_parry.png" },
+      { key: "p1_dash",   label: "🔵 1P 衝刺", ph: "p1_dash.png" },
+      { key: "p2_idle",   label: "🔴 2P 待機", ph: "p2_idle.png" },
+      { key: "p2_attack", label: "🔴 2P 出劍", ph: "p2_attack.png" },
+      { key: "p2_parry",  label: "🔴 2P 格擋", ph: "p2_parry.png" },
+      { key: "p2_dash",   label: "🔴 2P 衝刺", ph: "p2_dash.png" }
+    ];
+
     function reloadAllAssets() {
       loadAsset("bg", LAYOUT.bgSrc || "bg.png");
       loadAsset("light_left", LAYOUT.leftLightSrc || "light_left.png");
       loadAsset("light_right", LAYOUT.rightLightSrc || "light_right.png");
-      ["num_0","num_1","num_2","num_3","num_4","num_5",
-       "p1_idle","p1_attack","p1_parry","p1_dash",
-       "p2_idle","p2_attack","p2_parry","p2_dash","spark","arrow"
-      ].forEach(n => loadAsset(n, n + ".png"));
+      const sp = LAYOUT.sprites || {};
+      SPRITE_META.forEach(m => loadAsset(m.key, sp[m.key] !== undefined ? sp[m.key] : m.ph));
+      const dg = LAYOUT.digits || {};
+      for (let i = 0; i <= 5; i++) {
+        const k = String(i);
+        loadAsset("num_" + k, dg[k] !== undefined ? dg[k] : ("num_" + k + ".png"));
+      }
+      const bt = LAYOUT.bladeTip || {};
+      loadAsset("blade_tip_p1", bt.p1Src || "");
+      loadAsset("blade_tip_p2", bt.p2Src || "");
+      loadAsset("spark", LAYOUT.sparkSrc !== undefined ? LAYOUT.sparkSrc : "spark.png");
+      loadAsset("arrow", LAYOUT.arrowSrc !== undefined ? LAYOUT.arrowSrc : "arrow.png");
     }
     reloadAllAssets();
 
@@ -307,7 +484,8 @@
     function setBanner(text) {
       bannerText = text;
       const el = document.getElementById("banner");
-      el.textContent = text; el.style.opacity = text ? "1" : "0";
+      if (!el.classList.contains("adm-img-replaced")) el.textContent = text;
+      el.style.opacity = text ? "1" : "0";
     }
     function resetRound(msg = "預備...") {
       p1 = makePlayer("p1", LAYOUT.p1StartX, 1);
@@ -333,7 +511,10 @@
     const ROOM_PREFIX = "sabre-fencing-tw-room-";
     let peer = null, peerConn = null;
     function copyRoomCode() {
-      navigator.clipboard.writeText(CFG.roomCode).then(() => { document.getElementById("copyCodeBtn").textContent = "✅ 已複製代碼！"; });
+      navigator.clipboard.writeText(CFG.roomCode).then(() => {
+        const b = document.getElementById("copyCodeBtn");
+        if (!b.classList.contains("adm-img-replaced")) b.textContent = "✅ 已複製代碼！";
+      });
     }
     function initOnlineMultiplayer() {
       if (!isOnline) return;
@@ -406,17 +587,17 @@
     // 鍵盤控制
     const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 260;
     function triggerDash(p, dir) {
-      if (editorMode || phase !== "playing" || p.state === "stunned" || p.state === "startup" || p.state === "active") return;
+      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state === "stunned" || p.state === "startup" || p.state === "active") return;
       p.dashDir = dir; p.dashTimer = 0.16; sfxDash(); lastSfxToSend = "dash";
       if (dir === p.facing && !rightOfWay) rightOfWay = p.id;
     }
     function triggerAttack(p) {
-      if (editorMode || phase !== "playing" || p.state !== "idle") return;
+      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state !== "idle") return;
       p.state = "startup"; p.stateTimer = 0.11; p.attackStartTime = performance.now(); p.hitRegistered = false;
       if (!rightOfWay) rightOfWay = p.id;
     }
     function triggerParry(p) {
-      if (editorMode || phase !== "playing" || p.state !== "idle") return;
+      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state !== "idle") return;
       p.state = "parry"; p.stateTimer = 0.35;
     }
     window.addEventListener("keydown", e => {
@@ -543,8 +724,10 @@
         if (ASSETS.light_right?.ready) ctx.drawImage(ASSETS.light_right, rl.x, rl.y, rl.w, rl.h);
         else { ctx.save(); ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 24; ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.roundRect(rl.x, rl.y, rl.w, rl.h, 8); ctx.fill(); ctx.restore(); }
       } else if (!ASSETS.bg?.ready) { ctx.fillStyle = "#10281c"; ctx.beginPath(); ctx.roundRect(rl.x, rl.y, rl.w, rl.h, 8); ctx.fill(); }
-      drawScoreDigit(scores.p1, LAYOUT.leftNum, "#f87171");
-      drawScoreDigit(scores.p2, LAYOUT.rightNum, "#34d399");
+      const dL = (editorMode && activeEditorTab === "digits") ? editorPreviewDigit : scores.p1;
+      const dR = (editorMode && activeEditorTab === "digits") ? editorPreviewDigit : scores.p2;
+      drawScoreDigit(dL, LAYOUT.leftNum, "#f87171");
+      drawScoreDigit(dR, LAYOUT.rightNum, "#34d399");
     }
     function drawScoreDigit(val, box, color) {
       const c = Math.max(0, Math.min(5, val)), img = ASSETS["num_" + c];
@@ -555,38 +738,106 @@
         ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(c), box.x + box.w / 2, box.y + box.h / 2 + 2);
       }
     }
-    function pickSprite(p) {
+
+    function getEffectivePose(p) {
+      if (editorMode) {
+        if (activeEditorTab === "sprites") return editorPreviewPose;
+        if (activeEditorTab === "bladeTip") return bladeTipPreviewPose;
+        return "idle";
+      }
+      if (p.dashTimer > 0) return "dash";
+      if (p.state === "startup" || p.state === "active") return "attack";
+      if (p.state === "parry") return "parry";
+      return "idle";
+    }
+
+    function pickSprite(p, pose) {
       const pre = p.id === "p1" ? "p1_" : "p2_";
-      if (p.dashTimer > 0 && ASSETS[pre + "dash"]?.ready) return ASSETS[pre + "dash"];
-      if ((p.state === "startup" || p.state === "active") && ASSETS[pre + "attack"]?.ready) return ASSETS[pre + "attack"];
-      if (p.state === "parry" && ASSETS[pre + "parry"]?.ready) return ASSETS[pre + "parry"];
+      if (pose === "dash" && ASSETS[pre + "dash"]?.ready) return ASSETS[pre + "dash"];
+      if (pose === "attack" && ASSETS[pre + "attack"]?.ready) return ASSETS[pre + "attack"];
+      if (pose === "parry" && ASSETS[pre + "parry"]?.ready) return ASSETS[pre + "parry"];
       if (ASSETS[pre + "idle"]?.ready) return ASSETS[pre + "idle"];
       return null;
     }
+
+    function getBladeTipTransform(p, xPos, pose) {
+      const bt = LAYOUT.bladeTip || DEFAULT_LAYOUT.bladeTip;
+      const scale = LAYOUT.fencerSize / 230;
+      const isAtk = pose === "attack" || p.state === "active";
+      const ox = isAtk ? bt.attackOffsetX : bt.offsetX;
+      const oy = isAtk ? bt.attackOffsetY : bt.offsetY;
+      return {
+        cx: xPos + p.facing * (ox * scale),
+        cy: LAYOUT.floorY + (oy * scale),
+        w: bt.w * scale,
+        h: bt.h * scale
+      };
+    }
+
+    function drawBladeTip(p, xPos, alpha, pose) {
+      let img = null, flip = false;
+      if (p.id === "p1") {
+        if (ASSETS.blade_tip_p1?.ready) img = ASSETS.blade_tip_p1;
+      } else {
+        if (ASSETS.blade_tip_p2?.ready) img = ASSETS.blade_tip_p2;
+        else if (ASSETS.blade_tip_p1?.ready) { img = ASSETS.blade_tip_p1; flip = true; }
+      }
+      const tr = getBladeTipTransform(p, xPos, pose);
+      if (img) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(tr.cx, tr.cy);
+        if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(img, -tr.w / 2, -tr.h / 2, tr.w, tr.h);
+        ctx.restore();
+      }
+      if (editorMode && activeEditorTab === "bladeTip" && alpha === 1) {
+        ctx.save();
+        ctx.strokeStyle = "#22d3ee";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tr.cx - tr.w / 2, tr.cy - tr.h / 2, tr.w, tr.h);
+        ctx.fillStyle = "#22d3ee";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.id === "p1" ? "1P 劍尖" : "2P 劍尖", tr.cx, tr.cy - tr.h / 2 - 5);
+        ctx.restore();
+      }
+    }
+
     function drawFencer(p, xPos, alpha = 1) {
       ctx.save(); ctx.globalAlpha = alpha; const fy = LAYOUT.floorY;
-      if (alpha === 1 && rightOfWay === p.id) {
+      const pose = getEffectivePose(p);
+      if (alpha === 1 && (rightOfWay === p.id || (editorMode && activeEditorTab === "bladeTip" && p.id === "p1"))) {
         if (ASSETS.arrow?.ready) ctx.drawImage(ASSETS.arrow, xPos - 35, fy - LAYOUT.fencerSize - 50, 70, 70);
         else { ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.moveTo(xPos, fy-205); ctx.lineTo(xPos-14, fy-228); ctx.lineTo(xPos+14, fy-228); ctx.closePath(); ctx.fill(); ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText("攻擊權", xPos, fy-236); }
       }
-      const sp = pickSprite(p);
-      if (sp) { const sz = LAYOUT.fencerSize; ctx.drawImage(sp, xPos - sz/2, fy - sz, sz, sz); ctx.restore(); return; }
+      const sp = pickSprite(p, pose);
+      if (sp) {
+        const sz = LAYOUT.fencerSize;
+        ctx.drawImage(sp, xPos - sz/2, fy - sz, sz, sz);
+        ctx.restore();
+        drawBladeTip(p, xPos, alpha, pose);
+        return;
+      }
       const scale = LAYOUT.fencerSize / 230, color = p.id === "p1" ? "#3b82f6" : "#ef4444", dark = p.id === "p1" ? "#1d4ed8" : "#b91c1c", f = p.facing;
+      const effectiveState = editorMode ? (pose === "attack" ? "active" : pose) : p.state;
       ctx.translate(xPos, fy); ctx.scale(scale, scale);
-      const lean = (p.state === "active" || p.dashTimer > 0) ? f * 14 : (p.state === "stunned" ? -f * 16 : 0);
+      const lean = (effectiveState === "active" || pose === "dash" || p.dashTimer > 0) ? f * 14 : (effectiveState === "stunned" ? -f * 16 : 0);
       ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 10; ctx.lineCap = "round";
-      const lunge = p.state === "active" ? 26 : 0;
+      const lunge = effectiveState === "active" ? 26 : 0;
       ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(-f*(22+lunge*0.5), 0); ctx.moveTo(0, -68); ctx.lineTo(f*(24+lunge), 0); ctx.stroke();
       ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-22+lean*0.4, -142, 44, 78, 12); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.arc(lean*0.6, -162, 22, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = "#1e293b"; ctx.fillRect(f===1 ? 2+lean*0.6 : -22+lean*0.6, -172, 20, 18);
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 5; ctx.beginPath();
-      if (p.state === "active") { ctx.moveTo(f*10+lean, -125); ctx.lineTo(f*150+lean, -118); }
-      else if (p.state === "startup") { ctx.moveTo(f*8, -125); ctx.lineTo(f*45, -185); }
-      else if (p.state === "parry") { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8; ctx.moveTo(f*36, -75); ctx.lineTo(f*44, -185); }
-      else if (p.state === "recovery" || p.state === "stunned") { ctx.moveTo(f*10, -120); ctx.lineTo(f*60, -70); }
+      if (effectiveState === "active") { ctx.moveTo(f*10+lean, -125); ctx.lineTo(f*150+lean, -118); }
+      else if (effectiveState === "startup") { ctx.moveTo(f*8, -125); ctx.lineTo(f*45, -185); }
+      else if (effectiveState === "parry") { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8; ctx.moveTo(f*36, -75); ctx.lineTo(f*44, -185); }
+      else if (effectiveState === "recovery" || effectiveState === "stunned") { ctx.moveTo(f*10, -120); ctx.lineTo(f*60, -70); }
       else { ctx.moveTo(f*10, -122); ctx.lineTo(f*92, -135); }
       ctx.stroke(); ctx.restore();
+      drawBladeTip(p, xPos, alpha, pose);
     }
     function drawSparks(dt) {
       sparks = sparks.filter(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; return s.life > 0; });
@@ -595,6 +846,145 @@
 
     // 場地後台布置模式（僅管理員可用）
     let editorMode = false, selectedBoxKey = "leftLight", dragging = null;
+    let activeEditorTab = "stage", editorPreviewPose = "idle", bladeTipPreviewPose = "idle", editorPreviewDigit = 0;
+
+    function buildDynamicEditorGrids() {
+      const spGrid = document.getElementById("spriteGrid");
+      spGrid.innerHTML = SPRITE_META.map(m => `
+        <div class="asset-card">
+          <div class="asset-card-head"><span>${m.label}</span></div>
+          <div class="asset-card-controls">
+            <input id="sp_${m.key}" class="editor-input" placeholder="${m.ph}" onchange="applySpriteImages()" />
+            <button class="btn-mini" onclick="pickLocalFile('sp_${m.key}', 260, applySpriteImages)">📁 上傳</button>
+            <button class="btn-mini btn-mini-danger" onclick="clearInputAndApply('sp_${m.key}', applySpriteImages)">✕</button>
+          </div>
+        </div>
+      `).join("");
+
+      const dgGrid = document.getElementById("digitGrid");
+      let dgHtml = "";
+      for (let i = 0; i <= 5; i++) {
+        dgHtml += `
+          <div class="asset-card">
+            <div class="asset-card-head"><span>🔢 數字 ${i}</span></div>
+            <div class="asset-card-controls">
+              <input id="dg_${i}" class="editor-input" placeholder="num_${i}.png" onchange="applyDigitImages()" />
+              <button class="btn-mini" onclick="pickLocalFile('dg_${i}', 140, applyDigitImages)">📁 上傳</button>
+              <button class="btn-mini btn-mini-danger" onclick="clearInputAndApply('dg_${i}', applyDigitImages)">✕</button>
+            </div>
+          </div>
+        `;
+      }
+      dgGrid.innerHTML = dgHtml;
+    }
+    buildDynamicEditorGrids();
+
+    // 本地手繪圖片上傳並自動縮放去背 PNG
+    let pendingUploadTarget = null;
+    const filePicker = document.getElementById("hiddenFilePicker");
+    function pickLocalFile(inputId, maxDim, callback) {
+      pendingUploadTarget = { inputId, maxDim, callback };
+      filePicker.value = "";
+      filePicker.click();
+    }
+    filePicker.addEventListener("change", () => {
+      const file = filePicker.files && filePicker.files[0];
+      if (!file || !pendingUploadTarget) return;
+      const { inputId, maxDim, callback } = pendingUploadTarget;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const cw = Math.max(1, Math.round(img.width * scale));
+          const ch = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = cw; c.height = ch;
+          c.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          const dataUrl = c.toDataURL("image/png");
+          document.getElementById(inputId).value = dataUrl;
+          callback();
+          setEditorMsg("✅ 已載入本機手繪圖並即時預覽！完成後記得按「同步存到 Google 試算表」。", "#34d399");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function clearInputAndApply(inputId, callback) {
+      document.getElementById(inputId).value = "";
+      callback();
+    }
+
+    function setEditorMsg(text, color = "#34d399") {
+      const el = document.getElementById("editorMsg");
+      el.style.color = color;
+      el.textContent = text;
+    }
+
+    function switchEditorTab(tab) {
+      activeEditorTab = tab;
+      document.querySelectorAll(".editor-tab").forEach(el => el.classList.toggle("active", el.dataset.tab === tab));
+      document.querySelectorAll(".editor-pane").forEach(el => el.classList.toggle("active", el.id === "pane-" + tab));
+    }
+
+    function setPreviewPose(pose) {
+      editorPreviewPose = pose;
+      document.querySelectorAll('[data-pose]').forEach(el => el.classList.toggle("active", el.dataset.pose === pose));
+    }
+
+    function setBladeTipPreviewPose(pose) {
+      bladeTipPreviewPose = pose;
+      document.querySelectorAll('[data-btpose]').forEach(el => el.classList.toggle("active", el.dataset.btpose === pose));
+    }
+
+    function setPreviewDigit(d) {
+      editorPreviewDigit = d;
+      document.querySelectorAll('[data-digit]').forEach(el => el.classList.toggle("active", Number(el.dataset.digit) === d));
+    }
+
+    function syncAllEditorInputs() {
+      document.getElementById("bgSrcInput").value = LAYOUT.bgSrc || "";
+      document.getElementById("llSrcInput").value = LAYOUT.leftLightSrc || "";
+      document.getElementById("rlSrcInput").value = LAYOUT.rightLightSrc || "";
+
+      const sp = LAYOUT.sprites || {};
+      SPRITE_META.forEach(m => {
+        const el = document.getElementById("sp_" + m.key);
+        if (el) el.value = sp[m.key] !== undefined ? sp[m.key] : "";
+      });
+
+      const bt = LAYOUT.bladeTip || DEFAULT_LAYOUT.bladeTip;
+      document.getElementById("btP1Input").value = bt.p1Src || "";
+      document.getElementById("btP2Input").value = bt.p2Src || "";
+      document.getElementById("arrowSrcInput").value = LAYOUT.arrowSrc !== undefined ? LAYOUT.arrowSrc : "arrow.png";
+      document.getElementById("sparkSrcInput").value = LAYOUT.sparkSrc !== undefined ? LAYOUT.sparkSrc : "spark.png";
+      document.getElementById("btW").value = bt.w;
+      document.getElementById("btH").value = bt.h;
+      document.getElementById("btOX").value = bt.offsetX;
+      document.getElementById("btOY").value = bt.offsetY;
+      document.getElementById("btAOX").value = bt.attackOffsetX;
+      document.getElementById("btAOY").value = bt.attackOffsetY;
+      refreshBladeTipLabels();
+
+      const dg = LAYOUT.digits || {};
+      for (let i = 0; i <= 5; i++) {
+        const el = document.getElementById("dg_" + i);
+        if (el) el.value = dg[String(i)] !== undefined ? dg[String(i)] : "";
+      }
+      syncSliders();
+    }
+
+    function refreshBladeTipLabels() {
+      const bt = LAYOUT.bladeTip;
+      document.getElementById("btWVal").textContent = bt.w;
+      document.getElementById("btHVal").textContent = bt.h;
+      document.getElementById("btOXVal").textContent = bt.offsetX;
+      document.getElementById("btOYVal").textContent = bt.offsetY;
+      document.getElementById("btAOXVal").textContent = bt.attackOffsetX;
+      document.getElementById("btAOYVal").textContent = bt.attackOffsetY;
+    }
+
     function toggleEditor() {
       if (!isAdminUser()) { alert("只有管理員帳號才能開啟後台布置模式！"); return; }
       editorMode = !editorMode;
@@ -603,37 +993,110 @@
       canvas.style.cursor = editorMode ? "grab" : "default";
       if (editorMode) {
         p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX;
-        document.getElementById("bgSrcInput").value = LAYOUT.bgSrc || "bg.png";
-        document.getElementById("llSrcInput").value = LAYOUT.leftLightSrc || "light_left.png";
-        document.getElementById("rlSrcInput").value = LAYOUT.rightLightSrc || "light_right.png";
-        syncSliders(); setBanner("🛠️ 場地布置模式：直接用滑鼠拖曳線條或方框");
+        syncAllEditorInputs();
+        setBanner("🛠️ 場地布置模式：拖曳線條方框，或切換下方分頁更換手繪圖");
       } else resetRound("預備...");
     }
-    function selectEditBox(k) { selectedBoxKey = k; document.querySelectorAll(".editor-chip").forEach(el => el.classList.toggle("active", el.dataset.target === k)); syncSliders(); }
-    function syncSliders() { const b = LAYOUT[selectedBoxKey]; document.getElementById("boxW").value = b.w; document.getElementById("boxH").value = b.h; document.getElementById("fencerSz").value = LAYOUT.fencerSize; }
-    function updateBoxSize() { LAYOUT[selectedBoxKey].w = Number(document.getElementById("boxW").value); LAYOUT[selectedBoxKey].h = Number(document.getElementById("boxH").value); }
-    function updateFencerSize() { LAYOUT.fencerSize = Number(document.getElementById("fencerSz").value); }
+
+    function selectEditBox(k) {
+      selectedBoxKey = k;
+      document.querySelectorAll('[data-target]').forEach(el => el.classList.toggle("active", el.dataset.target === k));
+      syncSliders();
+    }
+    function syncSliders() {
+      const b = LAYOUT[selectedBoxKey];
+      document.getElementById("boxW").value = b.w;
+      document.getElementById("boxH").value = b.h;
+      document.getElementById("fencerSz").value = LAYOUT.fencerSize;
+    }
+    function updateBoxSize() {
+      LAYOUT[selectedBoxKey].w = Number(document.getElementById("boxW").value);
+      LAYOUT[selectedBoxKey].h = Number(document.getElementById("boxH").value);
+    }
+    function updateFencerSize() {
+      LAYOUT.fencerSize = Number(document.getElementById("fencerSz").value);
+    }
     function applyStageImages() {
       LAYOUT.bgSrc = document.getElementById("bgSrcInput").value.trim() || "bg.png";
       LAYOUT.leftLightSrc = document.getElementById("llSrcInput").value.trim() || "light_left.png";
       LAYOUT.rightLightSrc = document.getElementById("rlSrcInput").value.trim() || "light_right.png";
       reloadAllAssets();
-      document.getElementById("editorMsg").textContent = "已預覽圖片，記得按「同步存到 Google 試算表」讓大家生效！";
+      setEditorMsg("已套用場地與燈號圖片，記得按「同步存到 Google 試算表」讓大家生效！");
     }
+    function applySpriteImages() {
+      LAYOUT.sprites = LAYOUT.sprites || {};
+      SPRITE_META.forEach(m => {
+        LAYOUT.sprites[m.key] = document.getElementById("sp_" + m.key).value.trim();
+      });
+      reloadAllAssets();
+      setEditorMsg("已套用角色手繪圖，可切換上方動作按鈕預覽，完成後記得同步儲存！");
+    }
+    function applyBladeTipSettings() {
+      LAYOUT.bladeTip = LAYOUT.bladeTip || { ...DEFAULT_LAYOUT.bladeTip };
+      LAYOUT.bladeTip.p1Src = document.getElementById("btP1Input").value.trim();
+      LAYOUT.bladeTip.p2Src = document.getElementById("btP2Input").value.trim();
+      LAYOUT.arrowSrc = document.getElementById("arrowSrcInput").value.trim();
+      LAYOUT.sparkSrc = document.getElementById("sparkSrcInput").value.trim();
+      reloadAllAssets();
+      setEditorMsg("已套用劍尖與特效圖片，拖動下方滑桿可微調大小與位置！");
+    }
+    function updateBladeTipSliders() {
+      LAYOUT.bladeTip.w = Number(document.getElementById("btW").value);
+      LAYOUT.bladeTip.h = Number(document.getElementById("btH").value);
+      LAYOUT.bladeTip.offsetX = Number(document.getElementById("btOX").value);
+      LAYOUT.bladeTip.offsetY = Number(document.getElementById("btOY").value);
+      LAYOUT.bladeTip.attackOffsetX = Number(document.getElementById("btAOX").value);
+      LAYOUT.bladeTip.attackOffsetY = Number(document.getElementById("btAOY").value);
+      refreshBladeTipLabels();
+    }
+    function applyDigitImages() {
+      LAYOUT.digits = LAYOUT.digits || {};
+      for (let i = 0; i <= 5; i++) {
+        LAYOUT.digits[String(i)] = document.getElementById("dg_" + i).value.trim();
+      }
+      reloadAllAssets();
+      setEditorMsg("已套用記分板數字圖片，點上方 0～5 可立即在場上預覽！");
+    }
+
+    function collectAllInputsToLayout() {
+      LAYOUT.bgSrc = document.getElementById("bgSrcInput").value.trim() || "bg.png";
+      LAYOUT.leftLightSrc = document.getElementById("llSrcInput").value.trim() || "light_left.png";
+      LAYOUT.rightLightSrc = document.getElementById("rlSrcInput").value.trim() || "light_right.png";
+      LAYOUT.sprites = LAYOUT.sprites || {};
+      SPRITE_META.forEach(m => { LAYOUT.sprites[m.key] = document.getElementById("sp_" + m.key).value.trim(); });
+      LAYOUT.bladeTip = LAYOUT.bladeTip || { ...DEFAULT_LAYOUT.bladeTip };
+      LAYOUT.bladeTip.p1Src = document.getElementById("btP1Input").value.trim();
+      LAYOUT.bladeTip.p2Src = document.getElementById("btP2Input").value.trim();
+      LAYOUT.arrowSrc = document.getElementById("arrowSrcInput").value.trim();
+      LAYOUT.sparkSrc = document.getElementById("sparkSrcInput").value.trim();
+      LAYOUT.digits = LAYOUT.digits || {};
+      for (let i = 0; i <= 5; i++) { LAYOUT.digits[String(i)] = document.getElementById("dg_" + i).value.trim(); }
+    }
+
     async function saveEditorToCloud() {
       const user = getLoggedUser();
       if (!user) return;
+      collectAllInputsToLayout();
+      reloadAllAssets();
       saveLayoutLocal(LAYOUT);
-      const msgEl = document.getElementById("editorMsg");
-      msgEl.style.color = "#fbbf24"; msgEl.textContent = "正在同步儲存到 Google 試算表...";
+      const serialized = JSON.stringify(LAYOUT);
+      if (serialized.length > 49000) {
+        setEditorMsg("⚠️ 本機直接上傳的圖片總大小超過 Google 試算表單格上限（50,000 字元），目前僅先存於本機瀏覽器！建議將手繪圖檔上傳至 GitHub 專案資料夾，再於上方欄位填入檔名（例如 p1_idle.png）即可順利同步至全體玩家。", "#fbbf24");
+        return;
+      }
+      setEditorMsg("正在同步儲存到 Google 試算表...", "#fbbf24");
       const res = await apiPost({ action: "saveSiteConfig", username: user.username, pageKey: "game_stage", config: LAYOUT });
-      msgEl.style.color = res.ok ? "#34d399" : "#f87171";
-      msgEl.textContent = res.ok ? "✅ " + res.message : "❌ " + res.message;
+      setEditorMsg(res.ok ? "✅ " + res.message : "❌ " + res.message, res.ok ? "#34d399" : "#f87171");
     }
+
     function resetEditorLayout() {
-      LAYOUT = resetLayoutLocal(); reloadAllAssets(); p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX; syncSliders();
-      document.getElementById("editorMsg").textContent = "已恢復預設（按同步儲存會覆蓋雲端）。";
+      LAYOUT = resetLayoutLocal();
+      reloadAllAssets();
+      p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX;
+      syncAllEditorInputs();
+      setEditorMsg("已恢復預設（按同步儲存會覆蓋雲端）。", "#34d399");
     }
+
     function getCanvasPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; }
     canvas.addEventListener("mousedown", e => {
       if (!editorMode) return;
@@ -679,7 +1142,7 @@
     let lastTime = performance.now(), netSyncAccum = 0;
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
-      if (!editorMode && onlineReady && !isGuest && !matchEnded) {
+      if (!editorMode && !window.__ADMIN_PAUSED__ && onlineReady && !isGuest && !matchEnded) {
         if (phase === "countdown") {
           phaseTimer -= dt;
           if (phaseTimer <= 0.45 && bannerText === "預備...") { setBanner("開始！"); sfxWhistle(); lastSfxToSend = "whistle"; }
@@ -711,8 +1174,14 @@
 
     function showEndModal() {
       const p1Win = scores.p1 > scores.p2;
-      document.getElementById("endTitle").textContent = p1Win ? `🏆 ${CFG.p1Name} 獲勝！` : `🏆 ${CFG.p2Name} 獲勝！`;
-      document.getElementById("endSummary").textContent = `5 分制比數 ${scores.p1} ： ${scores.p2} ｜ 花費時間 ${matchElapsed.toFixed(1)} 秒`;
+      const tEl = document.getElementById("endTitle");
+      const sEl = document.getElementById("endSummary");
+      if (!tEl.classList.contains("adm-img-replaced")) {
+        tEl.textContent = p1Win ? `🏆 ${CFG.p1Name} 獲勝！` : `🏆 ${CFG.p2Name} 獲勝！`;
+      }
+      if (!sEl.classList.contains("adm-img-replaced")) {
+        sEl.textContent = `5 分制比數 ${scores.p1} ： ${scores.p2} ｜ 花費時間 ${matchElapsed.toFixed(1)} 秒`;
+      }
       document.getElementById("endModal").classList.add("show");
     }
     async function saveMatchRecord() {

@@ -65,7 +65,7 @@
     .status { font-size: 13px; min-height: 20px; margin-bottom: 10px; text-align: center; }
     .ok { color: #34d399; }
     .err { color: #f87171; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .api-box {
       margin-bottom: 16px; padding: 12px; border-radius: 10px;
       background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b;
@@ -76,41 +76,42 @@
   <div class="bg-layer"></div>
   <div class="overlay"></div>
 
-  <div class="top-action">
-    <button class="btn-gear" onclick="toggleApiBox()">🔗 試算表連線設定</button>
+  <!-- 僅管理員（admin）帳號登入後才看得到試算表連線設定 -->
+  <div id="apiGearWrap" class="top-action hidden">
+    <button class="btn-gear" data-uid="login_gear_btn" onclick="toggleApiBox()">🔗 試算表連線設定（管理員）</button>
   </div>
 
-  <div class="panel" data-edit-pos="loginPanel">
-    <h1 data-edit-text="title">⚔️ 擊劍選手登入</h1>
-    <div class="sub" data-edit-text="subtitle">登入帳號即可加好友、紀錄戰績與衝排行榜</div>
+  <div class="panel" data-uid="login_panel" data-edit-pos="loginPanel">
+    <h1 data-uid="login_title" data-edit-text="title">⚔️ 擊劍選手登入</h1>
+    <div class="sub" data-uid="login_sub" data-edit-text="subtitle">登入帳號即可加好友、紀錄戰績與衝排行榜</div>
 
     <div id="apiBox" class="api-box hidden">
-      <label style="color:#fde68a;">Google Apps Script 網址</label>
+      <label style="color:#fde68a;">Google Apps Script 網址（僅管理員可修改）</label>
       <input id="apiUrlInput" type="text" placeholder="貼上 https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" />
       <button style="width:100%; background:#f59e0b; color:#0f172a; padding:8px;" onclick="saveAndTestApi()">儲存並測試連線</button>
       <div id="apiStatus" class="status" style="margin-top:6px; margin-bottom:0;"></div>
     </div>
 
-    <div class="tabs">
-      <div id="tabLogin" class="tab active" onclick="switchTab('login')">登入帳號</div>
-      <div id="tabReg" class="tab" onclick="switchTab('register')">註冊新帳號</div>
+    <div class="tabs" data-uid="login_tabs">
+      <div id="tabLogin" class="tab active" data-uid="login_tab_in" onclick="switchTab('login')">登入帳號</div>
+      <div id="tabReg" class="tab" data-uid="login_tab_reg" onclick="switchTab('register')">註冊新帳號</div>
     </div>
 
-    <label>帳號</label>
-    <input id="authUser" type="text" placeholder="請輸入帳號（例如 player01）" />
+    <label data-uid="login_lbl_user">帳號</label>
+    <input id="authUser" data-uid="login_inp_user" type="text" placeholder="請輸入帳號（例如 player01）" />
 
-    <label>密碼</label>
-    <input id="authPass" type="password" placeholder="請輸入密碼" />
+    <label data-uid="login_lbl_pass">密碼</label>
+    <input id="authPass" data-uid="login_inp_pass" type="password" placeholder="請輸入密碼" />
 
     <div id="nickWrap" class="hidden">
-      <label>選手暱稱（會顯示在計分板與排行榜上）</label>
-      <input id="authNick" type="text" placeholder="例如：閃電劍客" />
+      <label data-uid="login_lbl_nick">選手暱稱（會顯示在計分板與排行榜上）</label>
+      <input id="authNick" data-uid="login_inp_nick" type="text" placeholder="例如：閃電劍客" />
     </div>
 
     <div id="authStatus" class="status"></div>
 
-    <button id="submitBtn" class="btn-primary" onclick="submitAuth()">登入並進入大廳</button>
-    <button class="btn-ghost" data-edit-text="guestBtn" onclick="guestEnter()">先以訪客身分直接試玩 →</button>
+    <button id="submitBtn" class="btn-primary" data-uid="login_submit_btn" onclick="submitAuth()">登入並進入大廳</button>
+    <button class="btn-ghost" data-uid="login_guest_btn" data-edit-text="guestBtn" onclick="guestEnter()">先以訪客身分直接試玩 →</button>
   </div>
 
   <script src="config.js"></script>
@@ -118,15 +119,28 @@
   <script>
     let mode = "login";
 
-    function init() {
+    async function init() {
       const url = getApiUrl();
       document.getElementById("apiUrlInput").value = url;
-      if (!url) document.getElementById("apiBox").classList.remove("hidden");
+
+      if (getLoggedUser()) {
+        await refreshUserRole();
+      }
+      if (isAdminUser()) {
+        document.getElementById("apiGearWrap").classList.remove("hidden");
+      } else {
+        document.getElementById("apiGearWrap").classList.add("hidden");
+        document.getElementById("apiBox").classList.add("hidden");
+      }
     }
 
-    function toggleApiBox() { document.getElementById("apiBox").classList.toggle("hidden"); }
+    function toggleApiBox() {
+      if (!isAdminUser()) return;
+      document.getElementById("apiBox").classList.toggle("hidden");
+    }
 
     async function saveAndTestApi() {
+      if (!isAdminUser()) return;
       const val = document.getElementById("apiUrlInput").value.trim();
       const st = document.getElementById("apiStatus");
       if (!val) { st.innerHTML = '<span class="err">請先貼上網址！</span>'; return; }
@@ -141,7 +155,10 @@
       document.getElementById("tabLogin").classList.toggle("active", next === "login");
       document.getElementById("tabReg").classList.toggle("active", next === "register");
       document.getElementById("nickWrap").classList.toggle("hidden", next !== "register");
-      document.getElementById("submitBtn").textContent = next === "login" ? "登入並進入大廳" : "完成註冊並進入大廳";
+      const btn = document.getElementById("submitBtn");
+      if (!btn.classList.contains("adm-img-replaced")) {
+        btn.textContent = next === "login" ? "登入並進入大廳" : "完成註冊並進入大廳";
+      }
       document.getElementById("authStatus").textContent = "";
     }
 

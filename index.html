@@ -71,13 +71,13 @@
   <div class="bg-layer"></div>
   <div class="overlay"></div>
 
-  <div class="card" data-edit-pos="loadingCard">
-    <div class="icon">⚔️</div>
-    <h1 data-edit-text="title">軍刀擊劍對戰</h1>
-    <div class="sub" data-edit-text="subtitle">SABRE FENCING · 5 分制決戰</div>
-    <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
-    <div id="pctText" class="pct">正在準備劍道與計分器... 0%</div>
-    <button id="enterBtn" class="enter-btn" data-edit-text="enterBtn" onclick="goLogin()">點擊進入遊戲 →</button>
+  <div class="card" data-uid="idx_card" data-edit-pos="loadingCard">
+    <div class="icon" data-uid="idx_icon">⚔️</div>
+    <h1 data-uid="idx_title" data-edit-text="title">軍刀擊劍對戰</h1>
+    <div class="sub" data-uid="idx_sub" data-edit-text="subtitle">SABRE FENCING · 5 分制決戰</div>
+    <div class="bar-bg" data-uid="idx_bar"><div id="barFill" class="bar-fill"></div></div>
+    <div id="pctText" class="pct" data-uid="idx_pct">正在準備劍道與計分器... 0%</div>
+    <button id="enterBtn" class="enter-btn" data-uid="idx_enter_btn" data-edit-text="enterBtn" onclick="goLogin()">點擊進入遊戲 →</button>
   </div>
 
   <script src="config.js"></script>
@@ -92,11 +92,12 @@
       if (window.__ADMIN_PAUSED__) return;
       pct = Math.min(100, pct + Math.floor(12 + Math.random() * 18));
       bar.style.width = pct + "%";
-      txt.textContent = pct < 100 ? `正在準備劍道與計分器... ${pct}%` : "準備完成！";
+      if (!txt.classList.contains("adm-img-replaced")) {
+        txt.textContent = pct < 100 ? `正在準備劍道與計分器... ${pct}%` : "準備完成！";
+      }
       if (pct >= 100) {
         clearInterval(timer);
         btn.style.display = "inline-block";
-        // 若是管理員登入中，留時間讓管理員可以點右下角開啟後台布置載入畫面
         if (!isAdminUser()) {
           setTimeout(() => { if (!window.__ADMIN_PAUSED__) goLogin(); }, 900);
         }
