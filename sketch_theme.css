@@ -1,3 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&text=%21%EF%BC%81&display=swap");
+
+/* 只把半形「!」與全形「！」換成圓潤自然的 Zen Maru Gothic，其他所有中英數字維持內海手寫體！ */
+body, button, input, select, textarea, .btn-link, .kbd, .timer, .room-code-big {
+  font-family: "Zen Maru Gothic", "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif !important;
+}
+
 /* ============================================================
    戳戳大對決｜溫柔筆記本手繪主題樣式 (sketch_theme.css)
    活頁方格畫紙＋角落淡鉛筆塗鴉＋半透明紙膠帶＋色鉛筆斜線塗色按鈕＋手繪歪圓觸控鍵
