@@ -817,6 +817,7 @@
   <script src="layout.js"></script>
   <script src="admin_editor.js"></script>
   <script>
+    var tutorialHudReady = false;
     // 裝置模式套用（手機直式 / 平板橫式 / 電腦鍵盤）
     function applyDeviceMode(mode) {
       const m = setDeviceMode(mode) || getDeviceMode();
@@ -829,7 +830,7 @@
       if (pad) pad.style.display = (m === "phone" || m === "tablet") ? "flex" : "none";
       const hint = document.querySelector(".controls-hint");
       if (hint) hint.style.display = (m === "phone" || m === "tablet") ? "none" : "flex";
-      if (typeof refreshTutorialHud === "function") refreshTutorialHud();
+      if (tutorialHudReady && typeof refreshTutorialHud === "function") refreshTutorialHud();
     }
     applyDeviceMode(getDeviceMode());
 
@@ -1145,6 +1146,7 @@
     let tutParriedInStep3 = false;
     let tutCoachTimer = 1.1;
     let tutCoachTelegraph = 0;
+    tutorialHudReady = true;
 
     function refreshTutorialHud() {
       const hud = document.getElementById("tutorialHud");
