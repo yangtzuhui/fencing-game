@@ -230,6 +230,8 @@
       border-radius: 999px; cursor: pointer;
     }
     .tut-dismiss-btn:hover { background: #f4f4f5; color: #27272a; }
+    .tut-reopen-wrap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .tut-reopen-wrap.hidden { display: none; }
     .tut-reopen-link {
       display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 800;
       color: #b45309; cursor: pointer; text-decoration: underline; background: none; border: none; padding: 0;
@@ -367,8 +369,10 @@
         1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜
         2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。
       </div>
-      <div id="tutReopenWrap" class="hidden">
-        <button type="button" class="tut-reopen-link" onclick="reopenTutorialBanner()">🎓 重新顯示新手訓練營</button>
+      <div id="tutReopenWrap" class="tut-reopen-wrap hidden">
+        <button type="button" class="tut-reopen-link" style="margin-top:0;" onclick="reopenTutorialBanner()">🎓 重新顯示新手訓練營</button>
+        <span style="color:#a1a1aa; font-size:12px;">｜</span>
+        <button type="button" class="tut-reopen-link" style="margin-top:0; color:#1d4ed8;" onclick="openMiniGuideModal()">📖 遊戲規則小字卡</button>
       </div>
     </div>
 
@@ -439,6 +443,47 @@
       </div>
     </div>
   </div>
+  <!-- 📖 遊戲規則複習小字卡（關閉訓練營後可從底部迷你連結開啟） -->
+  <div id="miniGuideModal" class="guide-modal-bg" onclick="if(event.target===this) closeMiniGuideModal()">
+    <div class="guide-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:19px;">📖 遊戲規則小字卡</h2>
+        <button type="button" class="btn-outline" style="padding:4px 10px; font-size:13px;" onclick="closeMiniGuideModal()">✕</button>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-ico">🎮</div>
+        <div>
+          <h4>1. 基本操作（對應目前裝置）</h4>
+          <p id="miniGuideControls">載入中...</p>
+        </div>
+      </div>
+      <div class="guide-step" style="background:#fffbeb; border-color:#ca8a04;">
+        <div class="guide-step-ico">⚡</div>
+        <div>
+          <h4>2. 攻擊權＆雙燈判定</h4>
+          <p>先往前衝刺或先出劍的人頭上會亮橘色<strong>「攻擊權」</strong>箭頭；紅綠雙燈同時亮時由<strong>有攻擊權</strong>的一方得分，完全同時則重打。</p>
+        </div>
+      </div>
+      <div class="guide-step" style="background:#eff6ff; border-color:#2563eb;">
+        <div class="guide-step-ico">🛡️</div>
+        <div>
+          <h4>3. 格擋反擊</h4>
+          <p>對手揮劍瞬間按<strong>「格擋」</strong>會冒火花震暈對方並搶走攻擊權，立刻出劍就能反擊得分！</p>
+        </div>
+      </div>
+      <div class="guide-step" style="background:#fef2f2; border-color:#dc2626;">
+        <div class="guide-step-ico">🚧</div>
+        <div>
+          <h4>4. 底線出界規則</h4>
+          <p>退到場地左右底線外會直接送對手 1 分，也能把對手逼出底線直接搶分！先拿 5 分獲勝。</p>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:center; margin-top:12px;">
+        <button type="button" class="btn-green" style="padding:9px 24px;" onclick="closeMiniGuideModal()">✅ 瞭解，繼續開打！</button>
+      </div>
+    </div>
+  </div>
+
   <script src="config.js?v=8.1"></script>
   <script src="titles.js?v=10.4"></script>
   <script src="admin_editor.js"></script>
@@ -599,6 +644,21 @@
       const key = getTutorialUserKey(getLoggedUser());
       localStorage.removeItem("fencing_tut_hide_" + key);
       renderTutorialBanner();
+    }
+    function openMiniGuideModal() {
+      const dev = getDeviceMode();
+      const el = document.getElementById("miniGuideControls");
+      if (el) {
+        if (dev === "phone" || dev === "tablet") {
+          el.innerHTML = '左邊 <strong>◀ / ▶</strong> 移動（<strong>連點兩下</strong>無冷卻衝刺／急退）；右邊圓鈕 <strong>⚔️ 出劍</strong>、<strong>🛡️ 格擋</strong>。';
+        } else {
+          el.innerHTML = '<span class="kbd">A</span> / <span class="kbd">D</span>（或方向鍵）移動，<strong>連按兩下</strong>衝刺／急退；<span class="kbd">W</span> / <span class="kbd">↑</span> 出劍、<span class="kbd">S</span> / <span class="kbd">↓</span> 格擋。';
+        }
+      }
+      document.getElementById("miniGuideModal").classList.add("show");
+    }
+    function closeMiniGuideModal() {
+      document.getElementById("miniGuideModal").classList.remove("show");
     }
 
     function startTutorialGame() {
