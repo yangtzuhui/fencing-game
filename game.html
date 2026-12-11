@@ -1078,6 +1078,7 @@
     let tutParriedInStep3 = false;
     let tutCoachTimer = 1.1;
     let tutCoachTelegraph = 0;
+    let tutCoachLastCount = 0;
     tutorialHudReady = true;
 
     function refreshTutorialHud() {
@@ -1109,10 +1110,10 @@
       } else if (tutStep === 3) {
         mEl.textContent = tutParriedInStep3
           ? "✨ 格擋成功！教練暈眩了，快按出劍反擊戳他！"
-          : "🎯 第 3 關：看見教練頭上亮出紅色「！要揮劍了」，馬上按「格擋」再反擊！";
+          : "🎯 第 3 關：看教練頭上倒數「3 → 2 → 1」（同步哨聲），歸零瞬間按「格擋」再反擊！";
         sEl.textContent = isTouch
-          ? "操作提示：靜音也能玩！看到紅框警告就按「🛡️ 格擋」，冒火花後立刻按「⚔️ 出劍」反戳！"
-          : "操作提示：靜音也能玩！看到紅框警告就按 S（或 ↓）格擋，冒火花後立刻按 W（或 ↑）反戳！";
+          ? "操作提示：倒數到 1 準備，歸零揮劍就按「🛡️ 格擋」，冒火花後立刻按「⚔️ 出劍」反戳！"
+          : "操作提示：倒數到 1 準備，歸零揮劍就按 S（或 ↓）格擋，冒火花後立刻按 W（或 ↑）出劍反戳！";
       } else if (tutStep === 4) {
         mEl.textContent = "🎯 第 4 關：持續往右逼近，把教練逼出右邊紅線（底線出界）！";
         sEl.textContent = "規則重點：雙方只要有人退到場地底線外就會直接失 1 分！往右步步逼近（或衝刺）就能把教練逼出界！";
@@ -1128,6 +1129,7 @@
       tutParriedInStep3 = false;
       tutCoachTimer = 1.0;
       tutCoachTelegraph = 0;
+      tutCoachLastCount = 0;
       if (stepNum === 2) {
         p1 = makePlayer("p1", Math.max(LAYOUT.leftBound + 110, LAYOUT.p1StartX - 110), 1);
         p2 = makePlayer("p2", Math.min(LAYOUT.rightBound - 110, LAYOUT.p2StartX + 110), -1);
@@ -1181,9 +1183,18 @@
         if (p2.state === "stunned") return 0;
         if (tutCoachTelegraph > 0) {
           tutCoachTelegraph -= dt;
+          const cnt = Math.ceil(tutCoachTelegraph / 0.45);
+          if (cnt !== tutCoachLastCount && cnt >= 1) {
+            tutCoachLastCount = cnt;
+            if (cnt === 3) { playTone(560, 0.08, "triangle", 0.14); setBanner("⏳ 教練準備揮劍… 3"); }
+            else if (cnt === 2) { playTone(700, 0.08, "triangle", 0.16); setBanner("⏳ 教練準備揮劍… 2"); }
+            else if (cnt === 1) { sfxWhistle(); setBanner("🔔 1！準備按「格擋」！"); }
+          }
           if (tutCoachTelegraph <= 0) {
+            tutCoachLastCount = 0;
             triggerAttack(p2);
-            tutCoachTimer = 1.9;
+            setBanner("🛡️ 揮劍了！快按格擋！");
+            tutCoachTimer = 1.85;
           }
           return 0;
         }
@@ -1191,9 +1202,10 @@
         if (dist < 115) return 0.45;
         tutCoachTimer -= dt;
         if (tutCoachTimer <= 0 && p2.state === "idle") {
-          tutCoachTelegraph = 0.56;
-          sfxWhistle();
-          setBanner("⚠️ 教練要揮劍了！快按「格擋」！");
+          tutCoachTelegraph = 1.35;
+          tutCoachLastCount = 3;
+          playTone(560, 0.08, "triangle", 0.14);
+          setBanner("⏳ 教練準備揮劍… 3");
         }
       }
       if (tutStep === 4) {
@@ -1241,48 +1253,65 @@
       if (!isTutorial) return;
       ctx.save();
 
-      // 第 3 關：教練頭上醒目閃爍「！即將出劍，快按格擋！」視覺警告＋劍身紅光圈
-      if (tutStep === 3 && tutCoachTelegraph > 0 && phase === "playing") {
-        const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 45);
+      // 第 3 關：教練頭上清楚直覺的「3 → 2 → 1 揮劍倒數」＋進度條，揮劍瞬間亮出「🛡️ 按格擋！」
+      if (tutStep === 3 && phase === "playing") {
         const cx = p2.x;
-        const cy = LAYOUT.floorY - LAYOUT.fencerSize - 46;
+        const cy = LAYOUT.floorY - LAYOUT.fencerSize - 52;
+        if (tutCoachTelegraph > 0) {
+          const cnt = Math.max(1, Math.min(3, Math.ceil(tutCoachTelegraph / 0.45)));
+          const ratio = Math.max(0, Math.min(1, tutCoachTelegraph / 1.35));
+          const isUrgent = cnt === 1;
+          const bw = 176, bh = 58;
+          const bx = Math.max(16, Math.min(W - bw - 16, cx - bw / 2));
+          const by = Math.max(14, cy - bh / 2);
 
-        // 教練周圍閃爍紅色預警圓圈
-        ctx.save();
-        ctx.strokeStyle = "rgba(220, 38, 38, 0.82)";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.arc(p2.x - 18, LAYOUT.floorY - 95, 58 * pulse, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+          ctx.fillStyle = isUrgent ? "#fee2e2" : "#fef9c3";
+          ctx.strokeStyle = isUrgent ? "#dc2626" : "#ca8a04";
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 14);
+          ctx.fill();
+          ctx.stroke();
 
-        // 醒目手繪漫畫感「！快按格擋！」警告氣泡
-        const bw = 204, bh = 44;
-        const bx = Math.max(16, Math.min(W - bw - 16, cx - bw / 2));
-        const by = Math.max(16, cy - bh / 2);
-        ctx.fillStyle = "#fee2e2";
-        ctx.strokeStyle = "#dc2626";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, bw, bh, 14);
-        ctx.fill();
-        ctx.stroke();
+          ctx.fillStyle = isUrgent ? "#dc2626" : "#ca8a04";
+          ctx.beginPath();
+          ctx.moveTo(cx - 7, by + bh);
+          ctx.lineTo(cx + 7, by + bh);
+          ctx.lineTo(cx, by + bh + 10);
+          ctx.closePath();
+          ctx.fill();
 
-        // 底部小箭頭指向教練
-        ctx.fillStyle = "#dc2626";
-        ctx.beginPath();
-        ctx.moveTo(cx - 8, by + bh);
-        ctx.lineTo(cx + 8, by + bh);
-        ctx.lineTo(cx, by + bh + 11);
-        ctx.closePath();
-        ctx.fill();
+          ctx.fillStyle = isUrgent ? "#991b1b" : "#854d0e";
+          ctx.font = '900 14px "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(isUrgent ? "🔔 準備格擋！" : "⚔️ 教練揮劍倒數", bx + bw / 2, by + 16);
 
-        ctx.fillStyle = "#991b1b";
-        ctx.font = '900 18px "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("❗ 要揮劍了！快按格擋！", bx + bw / 2, by + bh / 2 + 1);
+          ctx.font = '900 24px "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif';
+          ctx.fillText(String(cnt), bx + bw / 2, by + 37);
+
+          const barX = bx + 16, barY = by + bh - 8, barW = bw - 32, barH = 5;
+          ctx.fillStyle = "rgba(0,0,0,0.12)";
+          ctx.fillRect(barX, barY, barW, barH);
+          ctx.fillStyle = isUrgent ? "#dc2626" : "#d97706";
+          ctx.fillRect(barX, barY, barW * ratio, barH);
+        } else if (p2.state === "startup" || p2.state === "active") {
+          const bw = 152, bh = 40;
+          const bx = Math.max(16, Math.min(W - bw - 16, cx - bw / 2));
+          const by = Math.max(14, cy - bh / 2);
+          ctx.fillStyle = "#dc2626";
+          ctx.strokeStyle = "#7f1d1d";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = '900 18px "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🛡️ 按格擋！", bx + bw / 2, by + bh / 2 + 1);
+        }
       }
 
       // 第 4 關：左右底線醒目紅線與標語，讓玩家一眼看懂出界即失分
