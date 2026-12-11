@@ -641,18 +641,22 @@
   </div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="config.js"></script>
+  <script src="config.js?v=8.1"></script>
   <script src="layout.js"></script>
   <script src="admin_editor.js"></script>
   <script>
     // 裝置模式套用（手機直式 / 平板橫式 / 電腦鍵盤）
     function applyDeviceMode(mode) {
-      const m = setDeviceMode(mode);
+      const m = setDeviceMode(mode) || getDeviceMode();
       document.body.classList.remove("device-phone", "device-tablet", "device-pc");
       document.body.classList.add("device-" + m);
       document.querySelectorAll(".dev-mini").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.dev === m);
       });
+      const pad = document.getElementById("touchPad");
+      if (pad) pad.style.display = (m === "phone" || m === "tablet") ? "flex" : "none";
+      const hint = document.querySelector(".controls-hint");
+      if (hint) hint.style.display = (m === "phone" || m === "tablet") ? "none" : "flex";
     }
     applyDeviceMode(getDeviceMode());
 

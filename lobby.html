@@ -224,7 +224,7 @@
         <div id="onlineErr" class="status" style="color:#dc2626;"></div>
       </div>
 
-      <div id="controlsTipBox" data-uid="lobby_controls_tip" style="margin-top:16px; color:#52525b; font-size:13px; line-height:1.9;">
+      <div id="controlsTipBox" data-uid="lobby_controls_tip_v8" style="margin-top:16px; color:#52525b; font-size:13px; line-height:1.9;">
         <strong>操作速覽：</strong>
         1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜
         2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。
@@ -284,7 +284,7 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
+  <script src="config.js?v=8.1"></script>
   <script src="admin_editor.js"></script>
   <script>
     let selectedMode = "ai";
@@ -295,17 +295,29 @@
 
     function syncDeviceSwitchUI() {
       const dev = getDeviceMode();
+      const isTouch = (dev === "phone" || dev === "tablet");
       document.getElementById("swPhone").classList.toggle("active", dev === "phone");
       document.getElementById("swTablet").classList.toggle("active", dev === "tablet");
       document.getElementById("swPc").classList.toggle("active", dev === "pc");
+
+      // 手機與平板模式僅顯示「單人對電腦」與「線上開房間」，隱藏「同機雙人對戰」
+      const mode2pEl = document.getElementById("mode2p");
+      if (mode2pEl) mode2pEl.classList.toggle("hidden", isTouch);
+      if (isTouch && selectedMode === "2p") selectMode("ai");
+
+      const onlineTitle = document.querySelector('[data-uid="lobby_mode_online_t"]');
+      if (onlineTitle && !onlineTitle.classList.contains("adm-img-replaced")) {
+        onlineTitle.textContent = isTouch ? "🌐 2. 線上開房間對打" : "🌐 3. 線上開房間對打";
+      }
+
       const tip = document.getElementById("controlsTipBox");
       if (tip && !tip.classList.contains("adm-img-replaced")) {
         if (dev === "phone") {
-          tip.innerHTML = '<strong>📱 手機直式觸控操作：</strong> 左邊 ◀ / ▶ 移動（連點兩下衝刺／急退），右邊兩個圈圈分別為 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
+          tip.innerHTML = '<strong>📱 手機直式觸控操作速覽：</strong> 畫面左邊 <strong>◀ / ▶</strong> 按鈕移動（連點兩下可無冷卻衝刺／急退），畫面右邊兩個圈圈分別是 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
         } else if (dev === "tablet") {
-          tip.innerHTML = '<strong>📟 平板橫式觸控操作：</strong> 建議橫放平板遊玩！左下角 ◀ / ▶ 移動（連點兩下衝刺），右下角兩個圈圈為 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
+          tip.innerHTML = '<strong>📟 平板橫式觸控操作速覽：</strong> 建議橫放平板遊玩！左下角 <strong>◀ / ▶</strong> 按鈕移動（連點兩下可無冷卻衝刺／急退），右下角兩個圈圈分別是 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
         } else {
-          tip.innerHTML = '<strong>💻 電腦鍵盤操作：</strong> 1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜ 2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。';
+          tip.innerHTML = '<strong>💻 電腦鍵盤操作速覽：</strong> 1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜ 2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。';
         }
       }
     }
