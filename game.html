@@ -974,7 +974,7 @@
     let remoteMoveDir = 0;
 
     function makePlayer(id, x, facing) {
-      return { id, x, facing, vx: 0, state: "idle", stateTimer: 0, attackStartTime: 0, hitRegistered: false, dashTimer: 0, dashDir: 0, trails: [] };
+      return { id, x, facing, vx: 0, state: "idle", stateTimer: 0, attackStartTime: 0, hitRegistered: false, dashTimer: 0, dashDir: 0, trails: [], bufferedAction: null, bufferTimer: 0 };
     }
     let p1 = makePlayer("p1", LAYOUT.p1StartX, 1);
     let p2 = makePlayer("p2", LAYOUT.p2StartX, -1);
@@ -1146,7 +1146,7 @@
               modal.classList.remove("show");
               startOnlineHeartbeat(conn);
             }
-            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; recordSaved = false; matchEnded = false; }
+            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; document.getElementById("saveStatus").textContent = ""; document.getElementById("postNote").value = ""; lastUnlockedTitles = []; recordSaved = false; matchEnded = false; }
             else if (msg.type === "state") applyHostState(msg);
           });
           conn.on("close", () => handleOpponentDisconnected("房主已關閉房間"));
@@ -1180,19 +1180,35 @@
     }
 
     // 鍵盤與觸控控制
-    const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 280;
+    const keys = {}, lastTap = {}, DOUBLE_TAP_MS = 280, TOUCH_DOUBLE_TAP_MS = 340;
     function triggerDash(p, dir) {
       if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state === "stunned" || p.state === "startup" || p.state === "active") return;
       p.dashDir = dir; p.dashTimer = 0.16; matchStats[p.id].dashes++; sfxDash(); lastSfxToSend = "dash";
       if (dir === p.facing && !rightOfWay) rightOfWay = p.id;
     }
     function triggerAttack(p) {
-      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state !== "idle") return;
+      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing") return;
+      if (p.state !== "idle") {
+        if (p.state === "recovery" || p.state === "parryRecovery" || p.state === "stunned") {
+          p.bufferedAction = "attack";
+          p.bufferTimer = 0.12;
+        }
+        return;
+      }
+      p.bufferedAction = null; p.bufferTimer = 0;
       p.state = "startup"; p.stateTimer = 0.11; p.attackStartTime = performance.now(); p.hitRegistered = false; matchStats[p.id].attacks++;
       if (!rightOfWay) rightOfWay = p.id;
     }
     function triggerParry(p) {
-      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing" || p.state !== "idle") return;
+      if (editorMode || window.__ADMIN_PAUSED__ || phase !== "playing") return;
+      if (p.state !== "idle") {
+        if (p.state === "recovery" || p.state === "parryRecovery" || p.state === "stunned") {
+          p.bufferedAction = "parry";
+          p.bufferTimer = 0.12;
+        }
+        return;
+      }
+      p.bufferedAction = null; p.bufferTimer = 0;
       p.state = "parry"; p.stateTimer = 0.35;
     }
 
@@ -1220,7 +1236,7 @@
           ptrSet.add(e.pointerId);
           syncTouchMove();
           const now = performance.now();
-          const isDouble = (now - (lastTap[tapKey] || 0)) < DOUBLE_TAP_MS;
+          const isDouble = (now - (lastTap[tapKey] || 0)) < TOUCH_DOUBLE_TAP_MS;
           lastTap[tapKey] = now;
           if (isGuest) {
             sendGuestInput(isDouble ? { dashDir: dir } : {});
@@ -1359,6 +1375,17 @@
           else if (p.state === "parry") { p.state = "parryRecovery"; p.stateTimer = 0.22; }
           else p.state = "idle";
         }
+      }
+      if (p.bufferTimer > 0) {
+        p.bufferTimer = Math.max(0, p.bufferTimer - dt);
+        if (p.bufferTimer <= 0) p.bufferedAction = null;
+      }
+      if (p.state === "idle" && p.bufferedAction) {
+        const nextAct = p.bufferedAction;
+        p.bufferedAction = null;
+        p.bufferTimer = 0;
+        if (nextAct === "attack") triggerAttack(p);
+        else if (nextAct === "parry") triggerParry(p);
       }
     }
     const getBladeBox = p => ({ x: p.facing === 1 ? p.x + 25 : p.x - 157, y: LAYOUT.floorY - 125, w: 132, h: 42 });
