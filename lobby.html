@@ -519,7 +519,7 @@
         } else if (dev === "tablet") {
           tip.innerHTML = '<strong>📟 平板橫式觸控操作速覽：</strong> 建議橫放平板遊玩！左下角 <strong>◀ / ▶</strong> 按鈕移動（連點兩下可無冷卻衝刺／急退），右下角兩個圈圈分別是 <strong>⚔️ 出劍</strong> 與 <strong>🛡️ 格擋</strong>！';
         } else {
-          tip.innerHTML = '<strong>💻 電腦鍵盤操作速覽：</strong> 1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動、<span class="kbd">W</span> 出劍、<span class="kbd">S</span> 格擋（連按兩下移動鍵可無冷卻衝刺／急退）｜ 2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。';
+          tip.innerHTML = '<strong>💻 電腦鍵盤／滑鼠操作速覽：</strong> 1P <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下衝刺／急退）、<span class="kbd">W</span> 或 <strong>滑鼠左鍵</strong> 出劍、<span class="kbd">S</span> 或 <strong>滑鼠右鍵</strong> 格擋（單人／線上／訓練營適用）｜ 同機 2P <span class="kbd">←</span>/<span class="kbd">→</span> 移動、<span class="kbd">↑</span> 出劍、<span class="kbd">↓</span> 格擋。';
         }
       }
     }
@@ -652,7 +652,7 @@
         if (dev === "phone" || dev === "tablet") {
           el.innerHTML = '左邊 <strong>◀ / ▶</strong> 移動（<strong>連點兩下</strong>無冷卻衝刺／急退）；右邊圓鈕 <strong>⚔️ 出劍</strong>、<strong>🛡️ 格擋</strong>。';
         } else {
-          el.innerHTML = '<span class="kbd">A</span> / <span class="kbd">D</span>（或方向鍵）移動，<strong>連按兩下</strong>衝刺／急退；<span class="kbd">W</span> / <span class="kbd">↑</span> 出劍、<span class="kbd">S</span> / <span class="kbd">↓</span> 格擋。';
+          el.innerHTML = '<span class="kbd">A</span> / <span class="kbd">D</span>（或方向鍵）移動，<strong>連按兩下</strong>衝刺／急退；<span class="kbd">W</span> / <span class="kbd">↑</span>（或<strong>滑鼠左鍵</strong>）出劍、<span class="kbd">S</span> / <span class="kbd">↓</span>（或<strong>滑鼠右鍵</strong>）格擋。';
         }
       }
       document.getElementById("miniGuideModal").classList.add("show");

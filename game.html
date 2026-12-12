@@ -821,13 +821,15 @@
     refreshNameLabels();
 
     if (isTutorial) {
+      document.getElementById("p1Hint").innerHTML = '<strong style="color:#2563eb;">1P（左・藍頭帶）：</strong> <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下衝刺/急退）· <span class="kbd">W</span> / 🖱️左鍵 出劍 · <span class="kbd">S</span> / 🖱️右鍵 格擋';
       document.getElementById("p2Hint").innerHTML = '<strong style="color:#b45309;">🎓 擊劍教練（紅頭帶）：</strong> 陪你練習出劍、衝刺與格擋反擊（不計分、不會輸！）';
     } else if (CFG.mode === "ai") {
+      document.getElementById("p1Hint").innerHTML = '<strong style="color:#2563eb;">1P（左・藍頭帶）：</strong> <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下衝刺/急退）· <span class="kbd">W</span> / 🖱️左鍵 出劍 · <span class="kbd">S</span> / 🖱️右鍵 格擋';
       document.getElementById("p2Hint").innerHTML = '<strong style="color:#dc2626;">電腦對手（紅頭帶）：</strong> AI 自動控制（5 分制獲勝會計時上排行榜！）';
     } else if (isOnline) {
       document.getElementById("p1Hint").innerHTML = isHost
-        ? '<strong style="color:#2563eb;">你是房主（左藍頭帶）：</strong> 用 A/D 或 ←/→ 移動（連按兩下衝刺/急退）、W/↑ 出劍、S/↓ 格擋'
-        : '<strong style="color:#dc2626;">你是挑戰者（右紅頭帶）：</strong> 用 A/D 或 ←/→ 移動（連按兩下衝刺/急退）、W/↑ 出劍、S/↓ 格擋';
+        ? '<strong style="color:#2563eb;">你是房主（左藍頭帶）：</strong> A/D 或 ←/→ 移動（連按兩下衝刺/急退）· W/↑ 或 🖱️左鍵 出劍 · S/↓ 或 🖱️右鍵 格擋'
+        : '<strong style="color:#dc2626;">你是挑戰者（右紅頭帶）：</strong> A/D 或 ←/→ 移動（連按兩下衝刺/急退）· W/↑ 或 🖱️左鍵 出劍 · S/↓ 或 🖱️右鍵 格擋';
       document.getElementById("p2Hint").innerHTML = `<strong style="color:#b45309;">房間代碼：${CFG.roomCode}</strong>`;
     }
 
@@ -1099,21 +1101,21 @@
         mEl.textContent = "🎯 第 1 關：靠近教練並出劍戳中他！";
         sEl.textContent = isTouch
           ? "操作提示：按住左邊 ▶ 靠近教練，距離夠近時按右邊「⚔️ 出劍」圈圈！"
-          : "操作提示：按住 D（或 →）靠近教練，距離夠近時按 W（或 ↑）出劍！";
+          : "操作提示：按住 D（或 →）靠近教練，距離夠近時按 W（或滑鼠左鍵）出劍！";
       } else if (tutStep === 2) {
         mEl.textContent = tutDashedInStep2
           ? "⚡ 漂亮衝刺！趁現在趕快出劍戳中教練！"
           : "🎯 第 2 關：連點兩下前進使出「衝刺」，再出劍戳中教練！";
         sEl.textContent = isTouch
           ? "操作提示：快速點兩下 ▶ 向前衝刺（頭上會出現橘色攻擊權！），接著按「⚔️ 出劍」！"
-          : "操作提示：快速連按兩下 D（或 →）向前衝刺（頭上會出現橘色攻擊權！），接著按 W 出劍！";
+          : "操作提示：快速連按兩下 D（或 →）向前衝刺（頭上會出現橘色攻擊權！），接著按 W（或滑鼠左鍵）出劍！";
       } else if (tutStep === 3) {
         mEl.textContent = tutParriedInStep3
           ? "✨ 格擋成功！教練暈眩了，快按出劍反擊戳他！"
           : "🎯 第 3 關：看教練頭上倒數「3 → 2 → 1」（同步哨聲），歸零瞬間按「格擋」再反擊！";
         sEl.textContent = isTouch
           ? "操作提示：倒數到 1 準備，歸零揮劍就按「🛡️ 格擋」，冒火花後立刻按「⚔️ 出劍」反戳！"
-          : "操作提示：倒數到 1 準備，歸零揮劍就按 S（或 ↓）格擋，冒火花後立刻按 W（或 ↑）出劍反戳！";
+          : "操作提示：倒數到 1 準備，歸零揮劍就按 S（或滑鼠右鍵）格擋，冒火花後立刻按 W（或滑鼠左鍵）出劍反戳！";
       } else if (tutStep === 4) {
         mEl.textContent = "🎯 第 4 關：持續往右逼近，把教練逼出右邊紅線（底線出界）！";
         sEl.textContent = "規則重點：雙方只要有人退到場地底線外就會直接失 1 分！往右步步逼近（或衝刺）就能把教練逼出界！";
@@ -1669,6 +1671,33 @@
       }
     });
     window.addEventListener("keyup", e => { keys[e.code] = false; if (isGuest) sendGuestInput(); });
+
+    // 🖱️ 電腦模式滑鼠攻防控制：在對戰畫布上「左鍵出劍、右鍵格擋」（保留鍵盤並存；同機雙人與後台布置模式不觸發）
+    function isPcMouseCombatActive() {
+      return getDeviceMode() === "pc"
+        && CFG.mode !== "2p"
+        && !editorMode
+        && !window.__ADMIN_PAUSED__
+        && !guidePaused
+        && !matchEnded;
+    }
+    canvas.addEventListener("contextmenu", e => {
+      if (getDeviceMode() === "pc" && CFG.mode !== "2p" && !editorMode && !window.__ADMIN_PAUSED__) {
+        e.preventDefault();
+      }
+    });
+    canvas.addEventListener("mousedown", e => {
+      if (!isPcMouseCombatActive()) return;
+      if (e.button === 0) {
+        e.preventDefault();
+        if (isGuest) sendGuestInput({ attack: true });
+        else triggerAttack(p1);
+      } else if (e.button === 2) {
+        e.preventDefault();
+        if (isGuest) sendGuestInput({ parry: true });
+        else triggerParry(p1);
+      }
+    });
 
     // AI 難度參數（簡單 / 普通 / 魔王）& 戰鬥判定
     const AI_PROFILES = {
