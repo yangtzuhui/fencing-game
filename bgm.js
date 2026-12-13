@@ -218,18 +218,45 @@
     }
   }
 
-  function unlockOnGesture() {
-    if (unlocked) return;
-    unlocked = true;
-    ensureCtx();
-    syncGain();
-    if (currentTrack && !allMuted && !bgmMuted) {
-      tick();
-    }
+  function removeUnlockListeners() {
+    window.removeEventListener("touchstart", unlockOnGesture, true);
+    window.removeEventListener("touchend", unlockOnGesture, true);
+    window.removeEventListener("click", unlockOnGesture, true);
     window.removeEventListener("pointerdown", unlockOnGesture, true);
     window.removeEventListener("keydown", unlockOnGesture, true);
   }
 
+  function unlockOnGesture() {
+    const c = ensureCtx();
+    if (!c) return;
+    // iOS Safari 強制解鎖：在使用者手勢內同步播放 1 幀靜音緩衝並喚醒 AudioContext
+    try {
+      const buf = c.createBuffer(1, 1, 22050);
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(c.destination);
+      src.start(0);
+    } catch (_) {}
+    const onRunning = () => {
+      if (c.state === "running") {
+        if (!unlocked) {
+          unlocked = true;
+          syncGain();
+          if (currentTrack && !allMuted && !bgmMuted) tick();
+        }
+        removeUnlockListeners();
+      }
+    };
+    if (c.state === "running") {
+      onRunning();
+    } else if (typeof c.resume === "function") {
+      c.resume().then(onRunning).catch(() => {});
+    }
+  }
+
+  window.addEventListener("touchstart", unlockOnGesture, true);
+  window.addEventListener("touchend", unlockOnGesture, true);
+  window.addEventListener("click", unlockOnGesture, true);
   window.addEventListener("pointerdown", unlockOnGesture, true);
   window.addEventListener("keydown", unlockOnGesture, true);
   document.addEventListener("visibilitychange", () => {
@@ -261,8 +288,7 @@
       return allMuted || bgmMuted;
     },
     toggleBgmOnly() {
-      ensureCtx();
-      unlocked = true;
+      unlockOnGesture();
       if (allMuted) {
         allMuted = false;
         bgmMuted = false;
@@ -277,8 +303,7 @@
       updateButtons();
     },
     toggleAllMute() {
-      ensureCtx();
-      unlocked = true;
+      unlockOnGesture();
       allMuted = !allMuted;
       writeFlag(KEY_ALL_MUTED, allMuted);
       syncGain();
