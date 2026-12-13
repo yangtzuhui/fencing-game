@@ -350,7 +350,7 @@
         <label style="margin-bottom:4px;" data-uid="lobby_ai_diff_lbl">🤖 選擇電腦 AI 難度</label>
         <div class="diff-grid">
           <button type="button" class="diff-btn" data-diff="easy" data-uid="lobby_diff_easy" onclick="selectAiDiff('easy')">
-            <span>🌱 簡單</span><small>新手＆Demo 推薦</small>
+            <span>🌱 簡單</span><small>新手推薦</small>
           </button>
           <button type="button" class="diff-btn active" data-diff="normal" data-uid="lobby_diff_normal" onclick="selectAiDiff('normal')">
             <span>⚔️ 普通</span><small>標準對戰節奏</small>
@@ -443,7 +443,7 @@
       </div>
 
       <div class="card" data-uid="lobby_rec_card">
-        <h2 data-uid="lobby_rec_heading" data-edit-text="recHeading">📋 全部歷史戰績（查詢／修改／刪除）</h2>
+        <h2 data-uid="lobby_rec_heading" data-edit-text="recHeading">📋 全部歷史戰績查詢</h2>
         <div class="row" style="margin-bottom:10px;">
           <input id="searchPlayer" data-uid="lobby_search_inp" type="text" placeholder="輸入玩家名稱篩選..." style="max-width:260px; margin-bottom:0;" />
           <button class="btn-blue" data-uid="lobby_search_btn" onclick="loadRecords()">🔍 搜尋</button>
@@ -453,9 +453,9 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>玩家</th><th>對手</th><th>模式</th><th>比數</th><th>結果</th><th>秒數</th><th>備註</th><th>操作</th></tr>
+              <tr><th>玩家</th><th>對手</th><th>模式</th><th>比數</th><th>結果</th><th>秒數</th><th>備註</th></tr>
             </thead>
-            <tbody id="recBody"><tr><td colspan="8" style="color:var(--muted);">載入中...</td></tr></tbody>
+            <tbody id="recBody"><tr><td colspan="7" style="color:var(--muted);">載入中...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -888,11 +888,11 @@
       const q = document.getElementById("searchPlayer").value.trim();
       const body = document.getElementById("recBody");
       const st = document.getElementById("crudStatus");
-      body.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">讀取中...</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">讀取中...</td></tr>';
       const res = await apiGet({ action: "getRecords", player: q });
-      if (!res.ok) { body.innerHTML = `<tr><td colspan="8" style="color:#dc2626;">${escapeHtml(res.message)}</td></tr>`; return; }
+      if (!res.ok) { body.innerHTML = `<tr><td colspan="7" style="color:#dc2626;">${escapeHtml(res.message)}</td></tr>`; return; }
       if (!res.records || res.records.length === 0) {
-        body.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">目前沒有對戰紀錄。</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">目前沒有對戰紀錄。</td></tr>';
         return;
       }
       st.textContent = `共找到 ${res.records.length} 筆紀錄`;
@@ -910,12 +910,7 @@
             const txt = sp.text ? `<div>${escapeHtml(sp.text)}</div>` : "";
             return (txt || pills) ? `${txt}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">${pills}</div>` : '<span style="color:var(--muted);">（無）</span>';
           })()}</td>
-          <td>
-            <div class="row" style="gap:6px;">
-              <button class="btn-outline" style="padding:5px 8px; font-size:12px;" onclick="editRecord('${escapeHtml(r.id)}','${escapeHtml(r.player)}','${escapeHtml(r.note)}')">✏️ 改</button>
-              <button class="btn-danger" onclick="deleteRecord('${escapeHtml(r.id)}')">🗑️ 刪</button>
-            </div>
-          </td>
+
         </tr>
       `).join("");
     }

@@ -219,48 +219,66 @@
       box-shadow: 1px 1px 0 rgba(39, 39, 42, 0.26);
     }
 
-    /* 📱 手機直式模式（戰鬥畫面偏中下、控制區貼近底部更順手） */
+    /* 📱 手機直式模式（滿寬放大舞台＋自動跟隨鏡頭，視覺更大更好操作） */
     body.device-phone {
-      padding: 10px 8px max(22px, env(safe-area-inset-bottom));
+      padding: 4px 0 max(12px, env(safe-area-inset-bottom));
       justify-content: flex-start;
     }
     body.device-phone .topbar {
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 4px;
+      padding: 0 6px;
+      margin-bottom: 6px;
       justify-content: center;
     }
     body.device-phone .meta-pill {
-      padding: 5px 12px;
-      gap: 8px;
+      padding: 4px 10px;
+      gap: 6px;
       font-size: 12px;
       width: 100%;
       justify-content: space-between;
     }
-    body.device-phone .timer { font-size: 15px; }
+    body.device-phone .timer { font-size: 14px; }
     body.device-phone button, body.device-phone .btn-link {
-      padding: 6px 10px;
-      font-size: 12px;
+      padding: 5px 8px;
+      font-size: 11.5px;
     }
     body.device-phone .stage-wrap {
-      margin-top: 6vh;
+      width: 100vw;
+      max-width: 100vw;
+      height: clamp(270px, 45vh, 410px);
+      margin-top: 4px;
       margin-bottom: auto;
-      border-radius: 14px;
-      box-shadow: 4px 4px 0 rgba(63, 63, 70, 0.14);
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 rgba(63, 63, 70, 0.14);
+    }
+    body.device-phone #gameCanvas {
+      height: 100%;
+      width: auto;
+      max-width: none;
+      min-width: 100%;
+      transform-origin: center center;
+      will-change: transform;
     }
     body.device-phone .banner {
       bottom: 8px;
-      font-size: 12px;
+      font-size: 12.5px;
       padding: 4px 12px;
     }
     body.device-phone .touch-pad {
-      margin-top: 10px;
-      margin-bottom: 4px;
-      padding: 20px 14px 18px;
+      width: calc(100vw - 14px);
+      margin: 8px auto 2px;
+      padding: 14px 12px 12px;
       background: #fffdf9;
       border: 2.5px solid #3f3f46;
       border-radius: 22px 16px 24px 18px / 16px 22px 18px 20px;
       box-shadow: 5px 5px 0 rgba(63, 63, 70, 0.16);
-      min-height: 176px;
+      min-height: 146px;
     }
     body.device-phone .touch-move-btn {
       width: 68px;
@@ -779,13 +797,14 @@
       <div id="endStats" class="end-stats" data-uid="end_stats"></div>
       <div id="endDualWrap" class="dual-wrap hidden"></div>
       <div id="endTitlesWrap" class="end-titles-wrap hidden">
-        <div style="font-size:12px; font-weight:900; color:#92400e;">🏅 本場達成稱號／彩蛋（首次解鎖會有 NEW! 標籤，按儲存即可同步給好友看！）：</div>
+        <div style="font-size:12px; font-weight:900; color:#92400e;">🏅 本場達成稱號／彩蛋（首次解鎖會有 NEW! 標籤，已自動同步給好友看！）：</div>
         <div id="endTitlesList" class="end-titles-list"></div>
       </div>
-      <input id="postNote" data-uid="end_note_inp" type="text" placeholder="寫一句賽後備註（選填）" />
+      <input id="postNote" data-uid="end_note_inp" type="text" placeholder="寫一句賽後備註（選填，寫完按更新備註即可）" />
       <div id="saveStatus" style="font-size:13px; min-height:22px; margin-bottom:10px; font-weight:700;"></div>
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-        <button id="saveBtn" class="btn-green" data-uid="end_save_btn" onclick="saveMatchRecord()">💾 儲存戰績與稱號</button>
+        <button id="saveBtn" class="btn-green" data-uid="end_save_btn" onclick="saveMatchNote()">💬 更新賽後備註</button>
+        <button id="discardBtn" type="button" style="background:#fee2e2; color:#b91c1c; border-color:#dc2626;" onclick="discardMatchRecord()">🗑️ 不儲存戰績</button>
         <button id="rematchBtn" data-uid="end_rematch_btn" onclick="requestResetMatch()">🔄 再打一場</button>
         <a id="boardBtn" class="btn-link btn-gold" data-uid="end_board_btn" href="lobby.html?tab=board">🏆 看計分榜</a>
         <a id="backHomeBtn" class="btn-link" data-uid="end_back_home" href="lobby.html">🏠 回到主畫面</a>
@@ -837,6 +856,37 @@
       if (!p2El.classList.contains("adm-img-replaced")) p2El.textContent = `${CFG.p2Name}（綠燈）`;
     }
     refreshNameLabels();
+
+    // 📱 手機直式模式：自動平滑平移放大後的舞台畫布，讓雙方劍客永遠在畫面中央且不被裁切
+    let phoneCamOffset = 0;
+    function updatePhoneCamera() {
+      if (getDeviceMode() !== "phone" || editorMode) {
+        if (canvas.style.transform) canvas.style.transform = "";
+        phoneCamOffset = 0;
+        return;
+      }
+      const wrap = canvas.parentElement;
+      if (!wrap) return;
+      const vw = wrap.clientWidth;
+      const cw = canvas.offsetWidth;
+      if (cw <= vw + 2) {
+        if (canvas.style.transform) canvas.style.transform = "";
+        return;
+      }
+      const midX = (p1.x + p2.x) * 0.5;
+      const spanWorld = Math.abs(p2.x - p1.x) + 280;
+      const scaleX = cw / W;
+      const needPx = spanWorld * scaleX;
+      // 若雙方距離拉開超過螢幕寬度，自動微幅縮小讓兩人同時保持在畫面內
+      const zoom = needPx > vw ? Math.max(vw / cw, vw / needPx) : 1;
+      const effCw = cw * zoom;
+      const maxShift = Math.max(0, (effCw - vw) / 2);
+      const targetShift = Math.max(-maxShift, Math.min(maxShift, (W * 0.5 - midX) * scaleX * zoom));
+      phoneCamOffset += (targetShift - phoneCamOffset) * 0.16;
+      canvas.style.transform = zoom < 0.995
+        ? `translateX(${phoneCamOffset.toFixed(1)}px) scale(${zoom.toFixed(3)})`
+        : `translateX(${phoneCamOffset.toFixed(1)}px)`;
+    }
 
     if (isTutorial) {
       document.getElementById("p1Hint").innerHTML = '<strong style="color:#2563eb;">1P（左・藍頭帶）：</strong> <span class="kbd">A</span>/<span class="kbd">D</span> 移動（連按兩下衝刺/急退）· <span class="kbd">W</span> / 🖱️左鍵 出劍 · <span class="kbd">S</span> / 🖱️右鍵 格擋';
@@ -1515,7 +1565,7 @@
               modal.classList.remove("show");
               startOnlineHeartbeat(conn);
             }
-            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; document.getElementById("saveStatus").textContent = ""; document.getElementById("postNote").value = ""; lastUnlockedTitles = []; recordSaved = false; matchEnded = false; }
+            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; document.getElementById("saveStatus").textContent = ""; document.getElementById("postNote").value = ""; lastSavedRecordId = null; recordDiscarded = false; const dBtnG = document.getElementById("discardBtn"); if (dBtnG) dBtnG.disabled = false; lastUnlockedTitles = []; recordSaved = false; matchEnded = false; }
             else if (msg.type === "state") applyHostState(msg);
           });
           conn.on("close", () => handleOpponentDisconnected("房主已關閉房間"));
@@ -2434,6 +2484,7 @@
       p1.trails.forEach(t => drawFencer(p1, t.x, t.alpha)); p2.trails.forEach(t => drawFencer(p2, t.x, t.alpha));
       drawFencer(p1, p1.x, 1); drawFencer(p2, p2.x, 1); drawSparks(dt); drawTutorialOverlays();
       if (editorMode) drawEditorGuides();
+      updatePhoneCamera();
       requestAnimationFrame(loop);
     }
 
@@ -2698,12 +2749,38 @@
       if (myWin) { sfxVictory(); startEndFx(true); }
       else { sfxDefeat(); startEndFx(false); }
       document.getElementById("endModal").classList.add("show");
+      autoSaveMatchRecord();
     }
 
-    async function saveMatchRecord() {
-      if (recordSaved) return;
-      const st = document.getElementById("saveStatus"), btn = document.getElementById("saveBtn");
-      btn.disabled = true; st.textContent = "正在存進 Google 試算表...";
+    function addGuestRecordId(rid) {
+      if (!rid) return;
+      try {
+        const arr = JSON.parse(localStorage.getItem("fencing_guest_record_ids") || "[]");
+        const next = Array.isArray(arr) ? arr : [];
+        if (!next.includes(rid)) next.push(rid);
+        localStorage.setItem("fencing_guest_record_ids", JSON.stringify(next));
+      } catch (_) {}
+    }
+
+    function removeGuestRecordId(rid) {
+      if (!rid) return;
+      try {
+        const arr = JSON.parse(localStorage.getItem("fencing_guest_record_ids") || "[]");
+        if (Array.isArray(arr)) {
+          localStorage.setItem("fencing_guest_record_ids", JSON.stringify(arr.filter(x => x !== rid)));
+        }
+      } catch (_) {}
+    }
+
+    async function autoSaveMatchRecord() {
+      if (recordSaved || recordDiscarded) return;
+      const st = document.getElementById("saveStatus");
+      const saveBtn = document.getElementById("saveBtn");
+      const discardBtn = document.getElementById("discardBtn");
+      if (saveBtn) saveBtn.disabled = true;
+      if (discardBtn) discardBtn.disabled = true;
+      st.innerHTML = '<span style="color:#0369a1;">⏳ 正在自動儲存本場戰績與稱號...</span>';
+
       const p1Win = scores.p1 > scores.p2;
       const modeName = CFG.mode === "ai" ? "單人對電腦" : (CFG.mode === "online" ? "線上開房" : "同機雙人");
       const recPlayer = isGuest ? CFG.p2Name : CFG.p1Name;
@@ -2726,8 +2803,60 @@
         durationSec: Number(matchElapsed.toFixed(1)),
         note: noteWithTitles
       });
-      if (res.ok) { recordSaved = true; st.innerHTML = '<span style="color:#15803d;">✅ ' + res.message + '（稱號已同步！）</span>'; }
-      else { btn.disabled = false; st.innerHTML = '<span style="color:#dc2626;">❌ ' + res.message + '</span>'; }
+
+      if (res.ok) {
+        recordSaved = true;
+        lastSavedRecordId = res.id || null;
+        const logged = getLoggedUser();
+        if (!(logged && logged.username) && lastSavedRecordId) {
+          addGuestRecordId(lastSavedRecordId);
+        }
+        if (saveBtn) saveBtn.disabled = false;
+        if (discardBtn) discardBtn.disabled = false;
+        st.innerHTML = '<span style="color:#15803d;">✅ 本場戰績與稱號已自動儲存！（不想留存可點「不儲存戰績」）</span>';
+      } else {
+        if (saveBtn) saveBtn.disabled = false;
+        if (discardBtn) discardBtn.disabled = false;
+        st.innerHTML = '<span style="color:#dc2626;">⚠️ 自動儲存失敗：' + res.message + '（可點「更新賽後備註」重試）</span>';
+      }
+    }
+
+    async function saveMatchNote() {
+      if (recordDiscarded) return;
+      if (!recordSaved || !lastSavedRecordId) {
+        await autoSaveMatchRecord();
+        return;
+      }
+      const st = document.getElementById("saveStatus");
+      const saveBtn = document.getElementById("saveBtn");
+      const rawNote = document.getElementById("postNote").value.trim();
+      const noteWithTitles = (typeof formatNoteWithTitles === "function") ? formatNoteWithTitles(rawNote, lastUnlockedTitles) : rawNote;
+      saveBtn.disabled = true;
+      st.innerHTML = '<span style="color:#0369a1;">⏳ 正在更新賽後備註...</span>';
+      const res = await apiPost({ action: "updateRecord", id: lastSavedRecordId, note: noteWithTitles });
+      saveBtn.disabled = false;
+      if (res.ok) st.innerHTML = '<span style="color:#15803d;">✅ 賽後備註已更新並同步！</span>';
+      else st.innerHTML = '<span style="color:#dc2626;">❌ 更新失敗：' + res.message + '</span>';
+    }
+
+    async function discardMatchRecord() {
+      if (recordDiscarded) return;
+      const st = document.getElementById("saveStatus");
+      const saveBtn = document.getElementById("saveBtn");
+      const discardBtn = document.getElementById("discardBtn");
+      recordDiscarded = true;
+      if (saveBtn) saveBtn.disabled = true;
+      if (discardBtn) discardBtn.disabled = true;
+      if (lastSavedRecordId) {
+        st.innerHTML = '<span style="color:#b45309;">⏳ 正在取消儲存本場戰績...</span>';
+        const res = await apiPost({ action: "deleteRecord", id: lastSavedRecordId });
+        removeGuestRecordId(lastSavedRecordId);
+        lastSavedRecordId = null;
+        if (res.ok) st.innerHTML = '<span style="color:#64748b;">🗑️ 已取消儲存，本場戰績不會列入歷史紀錄與排行榜。</span>';
+        else st.innerHTML = '<span style="color:#dc2626;">❌ 取消失敗：' + res.message + '</span>';
+      } else {
+        st.innerHTML = '<span style="color:#64748b;">🗑️ 本場戰績不予儲存。</span>';
+      }
     }
 
     if (isTutorial) {

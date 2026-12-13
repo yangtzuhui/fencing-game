@@ -163,12 +163,22 @@
       if (new URLSearchParams(window.location.search).get("tab") === "register") {
         switchTab("register");
       }
-      if (typeof getLocalTitles === "function") {
-        const gIds = getLocalTitles("__local_guest__");
+      function readGuestRecordIds() {
+        try {
+          const arr = JSON.parse(localStorage.getItem("fencing_guest_record_ids") || "[]");
+          return Array.isArray(arr) ? arr.filter(Boolean) : [];
+        } catch (_) { return []; }
+      }
+      {
+        const gIds = (typeof getLocalTitles === "function") ? getLocalTitles("__local_guest__") : [];
+        const gRecs = readGuestRecordIds();
         const gb = document.getElementById("guestInheritBanner");
-        if (gb && gIds.length > 0) {
-          const pills = gIds.map(id => TITLE_BY_ID[id] ? renderTitlePillHtml(TITLE_BY_ID[id], true) : "").join(" ");
-          gb.innerHTML = `<strong>🏅 偵測到你在訪客模式解鎖了 ${gIds.length} 個稱號！</strong><br/>現在登入或註冊帳號，系統就會自動把這些稱號完整繼承並永久保存到你的帳號裡：<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${pills}</div>`;
+        if (gb && (gIds.length > 0 || gRecs.length > 0)) {
+          const parts = [];
+          if (gRecs.length > 0) parts.push(`<strong>${gRecs.length} 筆訪客戰績</strong>（將自動改名為你的新暱稱）`);
+          if (gIds.length > 0) parts.push(`<strong>${gIds.length} 個訪客稱號</strong>`);
+          const pills = gIds.map(id => (typeof TITLE_BY_ID !== "undefined" && TITLE_BY_ID[id]) ? renderTitlePillHtml(TITLE_BY_ID[id], true) : "").join(" ");
+          gb.innerHTML = `<strong>🏅 偵測到你在訪客模式留下了 ${parts.join(" 與 ")}！</strong><br/>現在登入或註冊帳號，系統就會自動幫你繼承並同步到你的帳號裡` + (pills ? `：<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${pills}</div>` : "！");
           gb.classList.remove("hidden");
         }
       }
@@ -218,7 +228,12 @@
         setLoggedUser(res.user);
         const guestTutDone = localStorage.getItem("fencing_tut_done___local_guest__") === "1";
         const guestIdsPre = (typeof getLocalTitles === "function") ? getLocalTitles("__local_guest__") : [];
-        const hasGuestHistory = guestTutDone || guestIdsPre.length > 0;
+        let guestRecIds = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem("fencing_guest_record_ids") || "[]");
+          if (Array.isArray(parsed)) guestRecIds = parsed.filter(Boolean);
+        } catch (_) {}
+        const hasGuestHistory = guestTutDone || guestIdsPre.length > 0 || guestRecIds.length > 0;
         if (res.user && res.user.username) {
           if (guestTutDone) {
             localStorage.setItem("fencing_tut_done_" + res.user.username, "1");
@@ -253,7 +268,22 @@
                 note: formatNoteWithTitles("從訪客模式繼承稀有稱號", titleObjs)
               });
             } catch {}
-            inheritMsg = ` 🎉 已自動幫你繼承 ${titleObjs.length} 個訪客稱號！`;
+            inheritMsg = ` 🎉 已自動繼承 ${titleObjs.length} 個訪客稱號！`;
+          }
+        }
+        if (guestRecIds.length > 0) {
+          const newDisplayName = (res.user && (res.user.nickname || res.user.username)) || nickname;
+          st.textContent = `正在將 ${guestRecIds.length} 筆訪客戰績改名為「${newDisplayName}」...`;
+          let renamedCount = 0;
+          await Promise.all(guestRecIds.map(async rid => {
+            try {
+              const r = await apiPost({ action: "updateRecord", id: rid, player: newDisplayName });
+              if (r && r.ok) renamedCount++;
+            } catch (_) {}
+          }));
+          try { localStorage.removeItem("fencing_guest_record_ids"); } catch (_) {}
+          if (renamedCount > 0) {
+            inheritMsg += ` 📝 已將 ${renamedCount} 筆訪客戰績改名為「${newDisplayName}」！`;
           }
         }
         st.innerHTML = '<span class="ok">✅ ' + res.message + inheritMsg + '</span>';
