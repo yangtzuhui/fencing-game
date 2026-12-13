@@ -500,8 +500,22 @@
     .guide-step-ico { font-size: 24px; line-height: 1.1; flex-shrink: 0; }
     .guide-step h4 { margin: 0 0 3px; font-size: 14px; color: #18181b; }
     .guide-step p { margin: 0; font-size: 12.5px; color: #52525b; line-height: 1.6; }
+    .audio-switch {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #fffdf7; border: 2px solid #2c2a29; border-radius: 999px;
+      padding: 3px 5px; box-shadow: 2px 2px 0 rgba(44,42,41,0.12);
+    }
+    .audio-pill {
+      border: none; background: transparent; color: #2c2a29;
+      font-size: 12px; font-weight: 700; padding: 4px 8px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .audio-pill:hover { background: #f3f4f6; }
+    .audio-pill.audio-off { background: #fee2e2; color: #b91c1c; }
   </style>
   <link rel="stylesheet" href="sketch_theme.css?v=10" />
+  <script src="bgm.js"></script>
 </head>
 <body data-page-key="game_ui">
   <div class="bg-layer"></div>
@@ -518,6 +532,10 @@
         <button type="button" class="dev-mini" data-dev="phone" onclick="applyDeviceMode('phone')" title="手機（直式觸控）">📱</button>
         <button type="button" class="dev-mini" data-dev="tablet" onclick="applyDeviceMode('tablet')" title="平板（橫式觸控）">📟</button>
         <button type="button" class="dev-mini" data-dev="pc" onclick="applyDeviceMode('pc')" title="電腦（鍵盤）">💻</button>
+      </div>
+      <div class="audio-switch" data-uid="game_audio_switch" title="配樂與音效開關">
+        <button type="button" id="bgmOnlyBtn" class="audio-pill">🎵 配樂開</button>
+        <button type="button" id="allAudioBtn" class="audio-pill">🔊 全部開</button>
       </div>
       <button id="editToggleBtn" class="btn-gold hidden" onclick="toggleEditor()">🛠️ 場地後台布置</button>
       <button id="restartBtn" data-uid="game_restart_btn" onclick="requestResetMatch()">🔄 重新開局</button>
@@ -926,8 +944,13 @@
     initCloudStageAndAdmin();
 
     // 音效
+    if (window.FencingBGM) {
+      window.FencingBGM.bindControls(document.getElementById("bgmOnlyBtn"), document.getElementById("allAudioBtn"));
+      window.FencingBGM.start(isTutorial ? "tutorial" : "duel");
+    }
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playTone(freq, dur, type = "sine", vol = 0.14) {
+      if (window.FencingBGM && window.FencingBGM.isAllMuted()) return;
       try {
         if (audioCtx.state === "suspended") audioCtx.resume();
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();

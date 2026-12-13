@@ -258,8 +258,22 @@
     .guide-step-ico { font-size: 26px; line-height: 1.1; flex-shrink: 0; }
     .guide-step h4 { margin: 0 0 4px; font-size: 15px; color: #18181b; }
     .guide-step p { margin: 0; font-size: 13px; color: #52525b; line-height: 1.65; }
+    .audio-switch {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #fffdf7; border: 2px solid #2c2a29; border-radius: 999px;
+      padding: 3px 5px; box-shadow: 2px 2px 0 rgba(44,42,41,0.12);
+    }
+    .audio-pill {
+      border: none; background: transparent; color: #2c2a29;
+      font-size: 12px; font-weight: 700; padding: 4px 8px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .audio-pill:hover { background: #f3f4f6; }
+    .audio-pill.audio-off { background: #fee2e2; color: #b91c1c; }
   </style>
   <link rel="stylesheet" href="sketch_theme.css?v=10" />
+  <script src="bgm.js"></script>
 </head>
 <body data-page-key="lobby">
   <div class="bg-layer"></div>
@@ -273,6 +287,10 @@
           <button id="swPhone" class="dev-pill" onclick="changeDevice('phone')">📱 手機</button>
           <button id="swTablet" class="dev-pill" onclick="changeDevice('tablet')">📟 平板</button>
           <button id="swPc" class="dev-pill" onclick="changeDevice('pc')">💻 電腦</button>
+        </div>
+        <div class="audio-switch" data-uid="lobby_audio_switch" title="配樂與音效開關">
+          <button type="button" id="bgmOnlyBtn" class="audio-pill">🎵 配樂開</button>
+          <button type="button" id="allAudioBtn" class="audio-pill">🔊 全部開</button>
         </div>
         <div class="user-badge" data-uid="lobby_user_badge">
           <span id="userLabel" data-uid="lobby_user_label">訪客模式</span>
@@ -925,6 +943,12 @@
     }
 
     init();
+  </script>
+  <script>
+    if (window.FencingBGM) {
+      window.FencingBGM.bindControls(document.getElementById("bgmOnlyBtn"), document.getElementById("allAudioBtn"));
+      window.FencingBGM.start("lobby");
+    }
   </script>
 </body>
 </html>
