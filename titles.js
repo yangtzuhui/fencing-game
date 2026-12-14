@@ -70,6 +70,14 @@ function saveLocalTitles(playerName, titleObjects) {
   localStorage.setItem(key, JSON.stringify(Array.from(prev)));
 }
 
+function removeLocalTitles(playerName, titleIds) {
+  const key = "fencing_titles_" + String(playerName || "guest").trim();
+  const rm = new Set((titleIds || []).map(t => (typeof t === "string" ? t : t.id)).filter(Boolean));
+  if (rm.size === 0) return;
+  const next = getLocalTitles(playerName).filter(id => !rm.has(id));
+  localStorage.setItem(key, JSON.stringify(next));
+}
+
 // 把稱號編碼進備註欄位，免改 Google Apps Script 也能雲端同步給好友看！
 function formatNoteWithTitles(userNote, titleObjects) {
   const cleanNote = String(userNote || "").replace(/\s*【稱號:[^】]*】/g, "").trim();

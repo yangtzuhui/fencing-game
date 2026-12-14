@@ -517,8 +517,8 @@
     .audio-pill:hover { background: #f3f4f6; }
     .audio-pill.audio-off { background: #fee2e2; color: #b91c1c; }
   </style>
-  <link rel="stylesheet" href="sketch_theme.css?v=12" />
-  <script src="bgm.js?v=12"></script>
+  <link rel="stylesheet" href="sketch_theme.css?v=13" />
+  <script src="bgm.js?v=13"></script>
 </head>
 <body data-page-key="game_ui">
   <div class="bg-layer"></div>
@@ -799,7 +799,7 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="config.js?v=8.1"></script>
-  <script src="titles.js?v=10.4"></script>
+  <script src="titles.js?v=13"></script>
   <script src="layout.js"></script>
   <script src="admin_editor.js"></script>
   <script>
@@ -1059,7 +1059,7 @@
     function makeEmptyStats() { return { parries: 0, dashes: 0, attacks: 0, ringOutsCaused: 0, ringOutsSelf: 0, doubleLights: 0 }; }
     let matchStats = { p1: makeEmptyStats(), p2: makeEmptyStats() };
     let lastUnlockedTitles = [];
-    let matchElapsed = 0, matchEnded = false, recordSaved = false, recordDiscarded = false, lastSavedRecordId = null;
+    let matchElapsed = 0, matchEnded = false, recordSaved = false, recordDiscarded = false, isSavingRecord = false, autoSavePromise = null, lastSavedRecordId = null, newlyUnlockedLocalTitles = [];
     let phase = "countdown", phaseTimer = 1.25, bannerText = "預備...";
     let rightOfWay = null, sparks = [], pendingHit = null;
     let lightLeftOn = false, lightRightOn = false, lastSfxToSend = "";
@@ -1084,15 +1084,18 @@
       phase = "countdown"; phaseTimer = 1.2; setBanner(msg);
     }
     function resetMatch() {
-      scores = { p1: 0, p2: 0 }; matchElapsed = 0; matchEnded = false; recordSaved = false; recordDiscarded = false; lastSavedRecordId = null;
+      scores = { p1: 0, p2: 0 }; matchElapsed = 0; matchEnded = false; recordSaved = false; recordDiscarded = false; isSavingRecord = false; autoSavePromise = null; lastSavedRecordId = null;
       matchStats = { p1: makeEmptyStats(), p2: makeEmptyStats() };
       lastUnlockedTitles = [];
+      newlyUnlockedLocalTitles = [];
       stopEndFx();
       document.getElementById("timerDisplay").textContent = "00.0s";
       document.getElementById("endModal").classList.remove("show");
       document.getElementById("saveBtn").disabled = false;
       const dBtnReset = document.getElementById("discardBtn");
       if (dBtnReset) dBtnReset.disabled = false;
+      const rBtnReset = document.getElementById("rematchBtn");
+      if (rBtnReset && !onlineDisconnected) { rBtnReset.disabled = false; if (!rBtnReset.classList.contains("adm-img-replaced")) rBtnReset.textContent = "🔄 再打一場"; }
       document.getElementById("saveStatus").textContent = "";
       document.getElementById("postNote").value = "";
       resetRound("預備...");
@@ -1521,7 +1524,7 @@
               modal.classList.remove("show");
               startOnlineHeartbeat(conn);
             }
-            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; document.getElementById("saveStatus").textContent = ""; document.getElementById("postNote").value = ""; lastSavedRecordId = null; recordDiscarded = false; const dBtnG = document.getElementById("discardBtn"); if (dBtnG) dBtnG.disabled = false; lastUnlockedTitles = []; recordSaved = false; matchEnded = false; }
+            else if (msg.type === "resetUI") { stopEndFx(); document.getElementById("endModal").classList.remove("show"); document.getElementById("saveBtn").disabled = false; document.getElementById("saveStatus").textContent = ""; document.getElementById("postNote").value = ""; lastSavedRecordId = null; recordDiscarded = false; isSavingRecord = false; autoSavePromise = null; newlyUnlockedLocalTitles = []; const dBtnG = document.getElementById("discardBtn"); if (dBtnG) dBtnG.disabled = false; const rBtnG = document.getElementById("rematchBtn"); if (rBtnG && !onlineDisconnected) { rBtnG.disabled = false; if (!rBtnG.classList.contains("adm-img-replaced")) rBtnG.textContent = "🔄 再打一場"; } lastUnlockedTitles = []; recordSaved = false; matchEnded = false; }
             else if (msg.type === "state") applyHostState(msg);
           });
           conn.on("close", () => handleOpponentDisconnected("房主已關閉房間"));
@@ -1857,7 +1860,9 @@
         if (p2H) {
           p2.hitRegistered = true; sfxWhistle();
           p1.x = LAYOUT.p1StartX; p2.x = LAYOUT.p2StartX;
-          p1.state = "idle"; p2.state = "idle";
+          p1.state = "idle"; p1.stateTimer = 0; p1.dashTimer = 0; p1.vx = 0; p1.bufferedAction = null; p1.bufferTimer = 0;
+          p2.state = "idle"; p2.stateTimer = 0; p2.dashTimer = 0; p2.vx = 0; p2.bufferedAction = null; p2.bufferTimer = 0;
+          rightOfWay = null; pendingHit = null;
           tutCoachTimer = 1.1; tutCoachTelegraph = 0;
           setBanner("😆 被教練戳到了！沒關係再來一次，看到頭上紅框警告就按「格擋」！");
           return;
@@ -2595,6 +2600,7 @@
           : [];
 
         lastUnlockedTitles = p1Titles;
+        newlyUnlockedLocalTitles = p1Titles.filter(t => !p1OwnedBefore.has(t.id)).map(t => t.id);
         const u2p = getLoggedUser();
         if (typeof saveLocalTitles === "function") {
           if (p1Titles.length) {
@@ -2683,6 +2689,7 @@
           })
         : [];
 
+      newlyUnlockedLocalTitles = lastUnlockedTitles.filter(t => !ownedBefore.has(t.id)).map(t => t.id);
       const user = getLoggedUser();
       if (lastUnlockedTitles.length > 0 && typeof saveLocalTitles === "function") {
         if (user && user.username) {
@@ -2728,8 +2735,23 @@
       } catch (_) {}
     }
 
+    function rollbackMatchLocalTitles() {
+      if (!newlyUnlockedLocalTitles || newlyUnlockedLocalTitles.length === 0) return;
+      if (typeof removeLocalTitles !== "function") return;
+      const u = getLoggedUser();
+      if (u && u.username) {
+        removeLocalTitles(u.username, newlyUnlockedLocalTitles);
+        if (u.nickname) removeLocalTitles(u.nickname, newlyUnlockedLocalTitles);
+      } else {
+        removeLocalTitles("__local_guest__", newlyUnlockedLocalTitles);
+      }
+      newlyUnlockedLocalTitles = [];
+    }
+
     async function autoSaveMatchRecord() {
       if (recordSaved || recordDiscarded) return;
+      if (isSavingRecord && autoSavePromise) return autoSavePromise;
+      isSavingRecord = true;
       const st = document.getElementById("saveStatus");
       const saveBtn = document.getElementById("saveBtn");
       const discardBtn = document.getElementById("discardBtn");
@@ -2747,38 +2769,58 @@
       const rawNote = document.getElementById("postNote").value.trim();
       const noteWithTitles = (typeof formatNoteWithTitles === "function") ? formatNoteWithTitles(rawNote, lastUnlockedTitles) : rawNote;
 
-      const res = await apiPost({
-        action: "createRecord",
-        player: recPlayer,
-        opponent: recOpp,
-        mode: modeName,
-        format: "5分制",
-        myScore: recMyScore,
-        oppScore: recOppScore,
-        result: recResult,
-        durationSec: Number(matchElapsed.toFixed(1)),
-        note: noteWithTitles
-      });
+      autoSavePromise = (async () => {
+        try {
+          const res = await apiPost({
+            action: "createRecord",
+            player: recPlayer,
+            opponent: recOpp,
+            mode: modeName,
+            format: "5分制",
+            myScore: recMyScore,
+            oppScore: recOppScore,
+            result: recResult,
+            durationSec: Number(matchElapsed.toFixed(1)),
+            note: noteWithTitles
+          });
 
-      if (res.ok) {
-        recordSaved = true;
-        lastSavedRecordId = res.id || null;
-        const logged = getLoggedUser();
-        if (!(logged && logged.username) && lastSavedRecordId) {
-          addGuestRecordId(lastSavedRecordId);
+          if (recordDiscarded) {
+            if (res && res.ok && res.id) {
+              await apiPost({ action: "deleteRecord", id: res.id });
+              removeGuestRecordId(res.id);
+            }
+            return;
+          }
+
+          if (res && res.ok) {
+            recordSaved = true;
+            lastSavedRecordId = res.id || null;
+            const logged = getLoggedUser();
+            if (!(logged && logged.username) && lastSavedRecordId) {
+              addGuestRecordId(lastSavedRecordId);
+            }
+            if (saveBtn) saveBtn.disabled = false;
+            if (discardBtn) discardBtn.disabled = false;
+            st.innerHTML = '<span style="color:#15803d;">✅ 本場戰績與稱號已自動儲存！（不想留存可點「不儲存戰績」）</span>';
+          } else {
+            if (saveBtn) saveBtn.disabled = false;
+            if (discardBtn) discardBtn.disabled = false;
+            st.innerHTML = '<span style="color:#dc2626;">⚠️ 自動儲存失敗：' + (res ? res.message : "未知錯誤") + '（可點「更新賽後備註」重試）</span>';
+          }
+        } finally {
+          isSavingRecord = false;
+          autoSavePromise = null;
         }
-        if (saveBtn) saveBtn.disabled = false;
-        if (discardBtn) discardBtn.disabled = false;
-        st.innerHTML = '<span style="color:#15803d;">✅ 本場戰績與稱號已自動儲存！（不想留存可點「不儲存戰績」）</span>';
-      } else {
-        if (saveBtn) saveBtn.disabled = false;
-        if (discardBtn) discardBtn.disabled = false;
-        st.innerHTML = '<span style="color:#dc2626;">⚠️ 自動儲存失敗：' + res.message + '（可點「更新賽後備註」重試）</span>';
-      }
+      })();
+      return autoSavePromise;
     }
 
     async function saveMatchNote() {
       if (recordDiscarded) return;
+      if (isSavingRecord && autoSavePromise) {
+        await autoSavePromise;
+        if (recordDiscarded) return;
+      }
       if (!recordSaved || !lastSavedRecordId) {
         await autoSaveMatchRecord();
         return;
@@ -2803,15 +2845,20 @@
       recordDiscarded = true;
       if (saveBtn) saveBtn.disabled = true;
       if (discardBtn) discardBtn.disabled = true;
+      rollbackMatchLocalTitles();
+      if (isSavingRecord && autoSavePromise) {
+        st.innerHTML = '<span style="color:#b45309;">⏳ 正在取消儲存本場戰績與稱號...</span>';
+        await autoSavePromise;
+      }
       if (lastSavedRecordId) {
-        st.innerHTML = '<span style="color:#b45309;">⏳ 正在取消儲存本場戰績...</span>';
+        st.innerHTML = '<span style="color:#b45309;">⏳ 正在取消儲存本場戰績與稱號...</span>';
         const res = await apiPost({ action: "deleteRecord", id: lastSavedRecordId });
         removeGuestRecordId(lastSavedRecordId);
         lastSavedRecordId = null;
-        if (res.ok) st.innerHTML = '<span style="color:#64748b;">🗑️ 已取消儲存，本場戰績不會列入歷史紀錄與排行榜。</span>';
+        if (res.ok) st.innerHTML = '<span style="color:#64748b;">🗑️ 已取消儲存，本場戰績與新解鎖稱號皆不會留存。</span>';
         else st.innerHTML = '<span style="color:#dc2626;">❌ 取消失敗：' + res.message + '</span>';
       } else {
-        st.innerHTML = '<span style="color:#64748b;">🗑️ 本場戰績不予儲存。</span>';
+        st.innerHTML = '<span style="color:#64748b;">🗑️ 本場戰績與新解鎖稱號不予儲存。</span>';
       }
     }
 

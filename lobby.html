@@ -149,6 +149,7 @@
     th { color: #3f3f46; background: #f4f4f5; font-weight: 800; }
     .win { color: #15803d; font-weight: 800; }
     .lose { color: #dc2626; font-weight: 800; }
+    .inherit { color: #b45309; font-weight: 800; }
     .kbd {
       display: inline-block; padding: 2px 6px; border-radius: 5px;
       background: #ffffff; border: 1.5px solid #3f3f46; font-family: "NaikaiGame", "Yomogi", "Chalkboard SE", cursive, sans-serif; font-size: 12px;
@@ -272,8 +273,8 @@
     .audio-pill:hover { background: #f3f4f6; }
     .audio-pill.audio-off { background: #fee2e2; color: #b91c1c; }
   </style>
-  <link rel="stylesheet" href="sketch_theme.css?v=12" />
-  <script src="bgm.js?v=12"></script>
+  <link rel="stylesheet" href="sketch_theme.css?v=13" />
+  <script src="bgm.js?v=13"></script>
 </head>
 <body data-page-key="lobby">
   <div class="bg-layer"></div>
@@ -503,7 +504,7 @@
   </div>
 
   <script src="config.js?v=8.1"></script>
-  <script src="titles.js?v=10.4"></script>
+  <script src="titles.js?v=13"></script>
   <script src="admin_editor.js"></script>
   <script>
     let selectedMode = "ai";
@@ -579,7 +580,7 @@
       });
       if (name === "titles") loadMyTitles();
       if (name === "friends") loadFriends();
-      if (name === "board") { loadLeaderboard(); loadRecords(); }
+      if (name === "board") { loadLeaderboard(true); loadRecords(); }
     }
 
     function selectAiDiff(diff) {
@@ -799,8 +800,8 @@
               <div class="friend-titles">${pills}</div>
             </div>
             <div class="row">
-              <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="viewFriendRecord('${escapeHtml(f.nickname)}')">看戰績</button>
-              <button class="btn-danger" onclick="doRemoveFriend('${escapeHtml(f.username)}')">刪除</button>
+              <button class="btn-outline" style="padding:5px 10px; font-size:12px;" data-nick="${escapeHtml(f.nickname)}" onclick="viewFriendRecord(this.dataset.nick)">看戰績</button>
+              <button class="btn-danger" data-user="${escapeHtml(f.username)}" onclick="doRemoveFriend(this.dataset.user)">刪除</button>
             </div>
           </div>
         `;
@@ -902,7 +903,7 @@
           <td>${escapeHtml(r.opponent)}</td>
           <td>${escapeHtml(r.mode)}</td>
           <td>${r.myScore} : ${r.oppScore}</td>
-          <td class="${r.result === '勝' ? 'win' : 'lose'}">${escapeHtml(r.result)}</td>
+          <td class="${r.result === '勝' ? 'win' : (r.result === '敗' ? 'lose' : 'inherit')}">${escapeHtml(r.result)}</td>
           <td>${r.durationSec}s</td>
           <td>${(() => {
             const sp = splitNoteAndTitles(r.note);
