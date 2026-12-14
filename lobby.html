@@ -272,8 +272,8 @@
     .audio-pill:hover { background: #f3f4f6; }
     .audio-pill.audio-off { background: #fee2e2; color: #b91c1c; }
   </style>
-  <link rel="stylesheet" href="sketch_theme.css?v=11" />
-  <script src="bgm.js?v=11"></script>
+  <link rel="stylesheet" href="sketch_theme.css?v=12" />
+  <script src="bgm.js?v=12"></script>
 </head>
 <body data-page-key="lobby">
   <div class="bg-layer"></div>
@@ -751,7 +751,7 @@
         const cloudIds = collectPlayerTitleIdsFromRecords(records, myNames);
         const localIds = myNames.flatMap(n => getLocalTitles(n));
         unlockedSet = new Set([...cloudIds, ...localIds]);
-        sumEl.innerHTML = `目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號（贏完比賽記得按「💾 儲存戰績與稱號」，好友就能在好友名單看到你的稱號喔！）`;
+        sumEl.innerHTML = `目前已收集 <strong style="color:#b45309;">${unlockedSet.size} / ${TITLE_CATALOG.length}</strong> 個稱號`;
       }
 
       grid.innerHTML = TITLE_CATALOG.map(t => {
