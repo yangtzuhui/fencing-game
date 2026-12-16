@@ -227,7 +227,7 @@ function readFriends_(username) {
 
 function handleCreateRecord_(data) {
   const sheet = getOrCreateSheet_(SHEET_CONFIG.records);
-  const id = 'REC-' + Date.now();
+  const id = 'REC-' + Date.now() + '-' + Math.floor(1000 + Math.random() * 9000);
   sheet.appendRow([
     id,
     String(data.player || '訪客'),
